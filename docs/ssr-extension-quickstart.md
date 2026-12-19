@@ -1,8 +1,8 @@
-# ESM App 开发者接入流程
+# ESMApp 开发者接入流程
 
-ESM App 子应用交付包含 SSR 渲染器和浏览器 ESM 的归档。宿主通过扩展契约注册、渲染和激活它。首版模板采用 **React Router 7 Data Mode + Vite**。
+ESMApp 子应用交付包含 SSR 渲染器和浏览器 ESM 的归档。宿主通过扩展契约注册、渲染和激活它。首版模板采用 **React Router 7 Data Mode + Vite**。
 
-本文包含当前证据及拟定的开发体验。CLI、`@norejs/esm-app` 运行时 和进程内归档安装接口仍处于[技术规范](ssr-extension-spec.md)阶段。下面标为「目标用法」的配置用于说明接口设计。
+本文包含当前证据及拟定的开发体验。CLI、`@norejs/esmapp` 运行时和进程内归档安装接口仍处于[技术规范](ssr-extension-spec.md)阶段。下面标为「目标用法」的配置用于说明接口设计。
 
 ## 当前闭环到哪里
 
@@ -22,14 +22,14 @@ SSR 扩展的技术链路已由原型贯通。扩展方案的产品闭环要求�
 ### 1. 创建商品扩展
 
 ```sh
-esm-app init catalog
+esmapp init catalog
 ```
 
 模板生成 React Router Data Mode 示例和两端入口。业务开发者通常只编辑路由模块、视图、数据函数和样式。
 
 ```text
 catalog/
-  esm-app.config.ts
+  esmapp.config.ts
   src/
     routes.tsx
     data.server.ts
@@ -38,7 +38,7 @@ catalog/
     entry.client.tsx
 ```
 
-`esm-app.config.ts` 声明应用 ID 与入口。模板的 `entry.server.tsx` 读取当前子地址、加载业务数据、输出 HTML 与快照。`entry.client.tsx` 使用相同路由及快照创建内存路由，在宿主提供的容器里激活组件。
+`esmapp.config.ts` 声明应用 ID 与入口。模板的 `entry.server.tsx` 读取当前子地址、加载业务数据、输出 HTML 与快照。`entry.client.tsx` 使用相同路由及快照创建内存路由，在宿主提供的容器里激活组件。
 
 ### 2. 编写路由、取数和保存
 
@@ -52,8 +52,8 @@ catalog/
 ### 3. 生成并检查交付归档
 
 ```sh
-esm-app build
-esm-app check dist/extension
+esmapp build
+esmapp check dist/extension
 ```
 
 构建输出 Manifest、服务端 renderer、浏览器入口、CSS、分包与媒体资源。构建检查确认入口和清单有效、浏览器产物只使用公开文件，运行测试另验首屏和交互。已使用 Vite 的团队也可以通过调用同一构建器的插件生成归档。

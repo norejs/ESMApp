@@ -1,4 +1,4 @@
-# ESM App 路由引擎对照
+# ESMApp 路由引擎对照
 
 同一个 Node HTTP 宿主挂载两个独立的商品详情。两套引擎复用同一个 React 界面、API、SSR 数据模型和宿主历史桥接。测试固定 React 19.3.1、React Router 7.18.8、TanStack Router 1.171.0，使用仓库的 Vite 与 Playwright。它们只作为实验依赖安装。
 
@@ -25,7 +25,7 @@ npm run test:browser
 
 TanStack loader 在激活时各自消费一份服务端快照，因此没有重复访问 API。选择立即过期后，TanStack 和 React Router 在这条导航链路的 GET 数一致。所有用例的首次打开目标详情都只新增一次 GET。保存只发一次 PUT，之后刷新当前 loader，并通过页面刷新回读保存值。表中 gzip 以同样的 Vite 生产模式测量，包含 React、React DOM 和共享界面。显式工作区比 React Router 入口少 4,805 B，差距约为 4.8%。显式工作区采用的能力范围也更窄，完整应用大小需要另测。
 
-直接 `RouterProvider` 用例保留为反例，测试要求能观测到 hydration 错误与节点重建。它验证的是在 ESM App 的容器里直接使用服务端与浏览器 `RouterProvider` 的做法。TanStack 自带的整文档 SSR 启动路径属于另一种工作方式。
+直接 `RouterProvider` 用例保留为反例，测试要求能观测到 hydration 错误与节点重建。它验证的是在 ESMApp 的容器里直接使用服务端与浏览器 `RouterProvider` 的做法。TanStack 自带的整文档 SSR 启动路径属于另一种工作方式。
 
 ## 优缺点与选择
 

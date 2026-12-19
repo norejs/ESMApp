@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>ESM App · 嵌入式子应用开发框架</title>
+  <title>ESMApp · 嵌入式子应用开发框架</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -178,7 +178,7 @@
   <header class="hero">
     <div class="hero-inner">
       <div>
-        <div class="wordmark">ESM App</div>
+        <div class="wordmark">ESMApp</div>
         <h1>SSR + ESM<br>第一方扩展方案</h1>
         <p>可信第一方团队按约定交付一个可独立发布的 React 扩展。子服务负责渲染工作区首屏，宿主负责组合 Admin 页面，浏览器加载同一构建的 ESM 激活交互。</p>
       </div>
@@ -208,7 +208,7 @@
     <main id="main" tabindex="-1">
       <section id="decision">
         <h2>方案定位</h2>
-        <p><strong>ESM App 是支持 SSR 的轻量嵌入式子应用开发框架。</strong> 适合需要服务端首屏、由团队掌控构建与部署、愿意遵循工作区契约的 React 扩展。构建和验收的输入输出都能明确写进项目模板，业务开发者和 Agent 可以沿同一流程交付。</p>
+        <p><strong>ESMApp 是支持 SSR 的轻量嵌入式子应用开发框架。</strong> 适合需要服务端首屏、由团队掌控构建与部署、愿意遵循工作区契约的 React 扩展。构建和验收的输入输出都能明确写进项目模板，业务开发者和 Agent 可以沿同一流程交付。</p>
         <p>后续实施采用契约优先的分层设计。归档可由宿主进程内执行，也可由独立子服务提供片段。宿主通过公开端口适配 Node 或 Next.js 等环境。依赖规则、拟定接口和有限状态验收见<a href="./ssr-extension-spec.md">第一方扩展技术规范</a>。本报告中的代码和验证证据来自早期原型。</p>
         <div class="scroll" tabindex="0" role="region" aria-label="两种 SSR 片段来源对照">
           <table>
@@ -404,7 +404,7 @@
           <li id="ref-runtime">运行时源码为 <code>weftline/packages/react-runtime/index.js</code> 与 <code>weftline/packages/next-adapter/index.js</code>。</li>
           <li id="ref-router">React Router 验证见 <code>weftline/docs/react-router-probe.md</code>，应用位于 <code>weftline/examples/catalog/router/</code>。</li>
           <li id="ref-proxy">全局代理实验位于 <code>weftline/experiments/global-proxy/</code>。</li>
-          <li>当前工程约定见 <a href="./ssr-extension-spec.md">ESM App 技术规范</a>及<a href="./ssr-extension-quickstart.md">开发者接入流程</a>。</li>
+          <li>当前工程约定见 <a href="./ssr-extension-spec.md">ESMApp 技术规范</a>及<a href="./ssr-extension-quickstart.md">开发者接入流程</a>。</li>
         </ul>
         <p>在早期工作区安装对应依赖与 Playwright 的 Chromium、WebKit 后，可运行构建与代理测试。完整商品应用的手动复现命令见该工作区的 <code>README.md</code>。</p>
         <pre class="scroll" tabindex="0"><code>npm run test:fragment

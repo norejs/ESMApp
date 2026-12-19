@@ -1,5 +1,5 @@
 {
-  "name": "@norejs/esm-app-contract",
+  "name": "@norejs/esmapp-contract",
   "version": "0.0.0",
   "private": true,
   "type": "module",

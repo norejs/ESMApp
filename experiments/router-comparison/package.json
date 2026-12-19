@@ -1,5 +1,5 @@
 {
-  "name": "@norejs/esm-app-router-comparison",
+  "name": "@norejs/esmapp-router-comparison",
   "private": true,
   "scripts": {
     "test": "node verify.mjs"

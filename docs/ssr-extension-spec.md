@@ -1,12 +1,12 @@
-# ESM App 第一方扩展契约与参考实现方案
+# ESMApp 第一方扩展契约与参考实现方案
 
 状态为设计草案。本文定义 SSR + ESM 第一方扩展的接口与验收条件。历史原型和实验见[架构报告](ssr-esm-extension-report.html)。
 
-ESM App 是独立的轻量嵌入式子应用开发框架。宿主接收遵循构建契约的第一方应用归档或片段服务，组合 HTML，并在宿主文档中执行 ESM。本仓库维护自己的契约、构建工具、运行时、发布包和验收。
+ESMApp 是独立的轻量嵌入式子应用开发框架。宿主接收遵循构建契约的第一方应用归档或片段服务，组合 HTML，并在宿主文档中执行 ESM。本仓库维护自己的契约、构建工具、运行时、发布包和验收。
 
 ## 1. 从最小事实推导产品能力
 
-ESM App 定义一份扩展契约，并提供它的参考实现。扩展团队可以用模板编写工作区，用 CLI 构建归档，或通过插件接入已有任务。宿主安装归档，或访问实现同一契约的服务。Next.js、Node 自有 SSR 服务与其他宿主通过各自适配器消费相同的挂载数据。
+ESMApp 定义一份扩展契约，并提供它的参考实现。扩展团队可以用模板编写工作区，用 CLI 构建归档，或通过插件接入已有任务。宿主安装归档，或访问实现同一契约的服务。Next.js、Node 自有 SSR 服务与其他宿主通过各自适配器消费相同的挂载数据。
 
 首版子应用模板默认采用 **React 19 + Vite + React Router 7 Data Mode**。首批验收用一个商品扩展归档，同时接入 **Node HTTP SSR 宿主**和 **Next.js App Router 宿主**。先验证进程内交付，再为同一个归档增加 HTTP 片段来源。这两种来源属于同一个扩展方案。进程内来源的 SSR ESM 模块共享宿主进程权限，浏览器 ESM 共享宿主页面权限，只注册可信第一方扩展。
 
@@ -166,7 +166,7 @@ interface NavigationPort {
 
 `RenderResult` 包含 `{ kind: 'fragment'; fragment: FragmentV1 }` 或 `RenderOutcome` 中的未找到和重定向。发布解析与运行时校验相互独立。宿主确认来源受信、授权通过后解析活动发布并固定构建。**同一代实例的 SSR、浏览器激活与业务请求使用同一构建引用**。业务 API 若统一部署，必须在旧实例保留期内兼容它们使用的接口。显式重建、刷新或新挂载才重新解析活动发布。读失败重试按失败阶段复用固定构建或显式开始新一代，UI 和日志能区分。
 
-挂载计划由校验后的片段、实例 ID 前缀和清单解析出的浏览器资源 URL 组成。建议让资源 URL 带上应用与构建标识，例如 `/_esm-app/catalog/a17/browser/entry-73f.mjs`。同一构建的相对模块路径在映射后保持原目录关系。计划中只暴露浏览器需要的值，来源配置、授权上下文及服务器入口留在服务端。
+挂载计划由校验后的片段、实例 ID 前缀和清单解析出的浏览器资源 URL 组成。建议让资源 URL 带上应用与构建标识，例如 `/_esmapp/catalog/a17/browser/entry-73f.mjs`。同一构建的相对模块路径在映射后保持原目录关系。计划中只暴露浏览器需要的值，来源配置、授权上下文及服务器入口留在服务端。
 
 | 来源实现 | 运行方式 | 宿主要完成的工作 |
 | --- | --- | --- |
@@ -230,9 +230,9 @@ React Router Data Mode 提供数据能力并保留构建和服务端控制。Vit
 
 ### TanStack 对照验证
 
-TanStack Router 与 Start 位于不同层。Router 可单独运行，也能注入内存 history 和路由 context。Start 在此基础上提供完整文档的服务端渲染、服务端函数和两端构建。Start 的默认浏览器入口激活整个 document。ESM App 的两端入口需要定位到扩展自己的容器，保留宿主的导航与页面所有权。 [TanStack Router History](https://tanstack.com/router/latest/docs/guide/history-types) · [TanStack Start 概览](https://tanstack.com/start/latest/docs/framework/react/overview) · [Start 客户端入口](https://tanstack.com/start/latest/docs/framework/react/guide/client-entry-point)
+TanStack Router 与 Start 位于不同层。Router 可单独运行，也能注入内存 history 和路由 context。Start 在此基础上提供完整文档的服务端渲染、服务端函数和两端构建。Start 的默认浏览器入口激活整个 document。ESMApp 的两端入口需要定位到扩展自己的容器，保留宿主的导航与页面所有权。 [TanStack Router History](https://tanstack.com/router/latest/docs/guide/history-types) · [TanStack Start 概览](https://tanstack.com/start/latest/docs/framework/react/overview) · [Start 客户端入口](https://tanstack.com/start/latest/docs/framework/react/guide/client-entry-point)
 
-1. **实例级首屏**。查阅 `@tanstack/react-router@1.171.0` 的发布产物，默认 SSR `RouterClient` 使用模块级 hydration promise 和页面级 SSR 状态。ESM App 适配验证的对象是通过公开接口独立恢复两个容器各自的首屏数据。可以评估实例级业务数据快照或独立 Query 缓存作为数据来源。浏览器首屏须消费对应服务端快照，同一归档挂载两次时仍须保持路径和数据独立。 [RouterClient 源码](https://raw.githubusercontent.com/TanStack/router/main/packages/react-router/src/ssr/RouterClient.tsx) · [TanStack Router SSR](https://tanstack.com/router/latest/docs/guide/ssr)
+1. **实例级首屏**。查阅 `@tanstack/react-router@1.171.0` 的发布产物，默认 SSR `RouterClient` 使用模块级 hydration promise 和页面级 SSR 状态。ESMApp 适配验证的对象是通过公开接口独立恢复两个容器各自的首屏数据。可以评估实例级业务数据快照或独立 Query 缓存作为数据来源。浏览器首屏须消费对应服务端快照，同一归档挂载两次时仍须保持路径和数据独立。 [RouterClient 源码](https://raw.githubusercontent.com/TanStack/router/main/packages/react-router/src/ssr/RouterClient.tsx) · [TanStack Router SSR](https://tanstack.com/router/latest/docs/guide/ssr)
 2. **宿主历史与原始 search**。使用可注入 history 验证深链、复制链接、前进后退和同一工作区的路由驻留。TanStack 的类型化 search 保持在子应用适配层，宿主仍以规范路径和原始 query/hash 为准。把重复键、顺序和编码样例纳入往返测试。 [Search 序列化](https://tanstack.com/router/latest/docs/guide/custom-search-param-serialization)
 3. **取数与写入**。React Router 基线使用 loader/action 和表单提交状态，TanStack Router 使用 loader 与应用的写入层，保存后执行明确的失效或重新验证。对照测试首屏重复取数、普通导航、预加载与缓存失效。Start 的 Server Functions 依赖编译产物和服务端入口，适用于明确选择该作者态栈的扩展。 [TanStack 数据变更](https://tanstack.com/router/latest/docs/guide/data-mutations) · [TanStack 预加载](https://tanstack.com/router/latest/docs/guide/preloading) · [Start Server Functions](https://tanstack.com/start/latest/docs/framework/react/guide/server-functions)
 
@@ -242,23 +242,23 @@ TanStack Router 与 Start 位于不同层。Router 可单独运行，也能注�
 
 从业务源码到归档安装的操作顺序与当前交付状态见[开发者接入流程](ssr-extension-quickstart.md)。
 
-契约类型已经放在独立的 `@norejs/esm-app-contract` workspace。下表中的运行时和构建工具是拟定发行出口。
+契约类型已经放在独立的 `@norejs/esmapp-contract` workspace。下表中的运行时和构建工具是拟定发行出口。
 
 | 拟定出口 | 负责范围 | 依赖约束 |
 | --- | --- | --- |
-| `@norejs/esm-app-contract` | Manifest、片段、构建引用、渲染与激活类型 | 可单独安装，无 React、Next 或 Vite 依赖。运行时校验后续实现 |
-| `@norejs/esm-app/server` | 注册表、授权端口、发布固定、本地和 HTTP 来源、挂载计划、资产入口 | 依赖契约。使用独立入口划分 Node 归档加载与通用 Fetch 逻辑 |
-| `@norejs/esm-app/client` | ESM/CSS 装载、状态机、取消、重试、卸载和浏览器端口 | 依赖契约，不导入服务端或 Next |
-| `@norejs/esm-app/react` | 宿主组件、状态订阅、稳定根与容器所有权 | 依赖消费端和 React。React Router 属于子应用模板的作者态适配 |
-| `@norejs/esm-app-build` | 同一个构建器入口，供 CLI 和 Vite 插件调用，提供归档校验 | 可单独安装为开发依赖，不进入宿主浏览器包 |
+| `@norejs/esmapp-contract` | Manifest、片段、构建引用、渲染与激活类型 | 可单独安装，无 React、Next 或 Vite 依赖。运行时校验后续实现 |
+| `@norejs/esmapp/server` | 注册表、授权端口、发布固定、本地和 HTTP 来源、挂载计划、资产入口 | 依赖契约。使用独立入口划分 Node 归档加载与通用 Fetch 逻辑 |
+| `@norejs/esmapp/client` | ESM/CSS 装载、状态机、取消、重试、卸载和浏览器端口 | 依赖契约，不导入服务端或 Next |
+| `@norejs/esmapp/react` | 宿主组件、状态订阅、稳定根与容器所有权 | 依赖消费端和 React。React Router 属于子应用模板的作者态适配 |
+| `@norejs/esmapp-build` | 同一个构建器入口，供 CLI 和 Vite 插件调用，提供归档校验 | 可单独安装为开发依赖，不进入宿主浏览器包 |
 | 仓库模板与适配示例 | React Router 工作区模板，Node 与 Next.js 的接入示例 | 引用公开出口，先以可运行消费者形态发布 |
 
-拟定 CLI 为 `esm-app init`、`esm-app build`、`esm-app check`。模板生成业务示例和显式配置。CLI 与 Vite 插件共享相同的 `buildExtension(config)`，单次任务输出一份归档。插件只复用已明确传入并通过归档测试的配置。应用原本用于完整页面、字体和框架文档的插件可能需要适配，兼容性通过产物检查确定。
+拟定 CLI 为 `esmapp init`、`esmapp build`、`esmapp check`。模板生成业务示例和显式配置。CLI 与 Vite 插件共享相同的 `buildExtension(config)`，单次任务输出一份归档。插件只复用已明确传入并通过归档测试的配置。应用原本用于完整页面、字体和框架文档的插件可能需要适配，兼容性通过产物检查确定。
 
 ### 6.1 子应用开发者
 
 ```ts
-// esm-app.config.ts · 拟定接口
+// esmapp.config.ts · 拟定接口
 export default defineExtension({
   appId: 'catalog',
   serverEntry: './src/entry.server.tsx',

@@ -1,5 +1,5 @@
 {
-  "name": "esm-app",
+  "name": "esmapp",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -11,8 +11,8 @@
   },
   "scripts": {
     "test": "npm run test --workspaces --if-present",
-    "test:contract": "npm run test --workspace @norejs/esm-app-contract",
-    "test:browser": "npm run test --workspace @norejs/esm-app-router-comparison"
+    "test:contract": "npm run test --workspace @norejs/esmapp-contract",
+    "test:browser": "npm run test --workspace @norejs/esmapp-router-comparison"
   },
   "devDependencies": {
     "playwright": "1.58.2",
