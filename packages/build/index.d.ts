@@ -1,0 +1,15 @@
+import type { PluginOption } from 'vite'
+import type { AppHandler, ManifestV1 } from '@norejs/esmapp-contract'
+export interface AppConfig {
+  appId: string
+  appVersion?: string
+  serverEntry: string
+  clientEntry: string
+  clientPlugins?: PluginOption[]
+  serverPlugins?: PluginOption[]
+}
+export function defineApp(config: AppConfig): AppConfig
+export function initApp(destination: string): Promise<string>
+export function buildApp(directory?: string): Promise<ManifestV1>
+export function checkApp(directory?: string): Promise<ManifestV1>
+export function loadApp(directory?: string): Promise<{ manifest: ManifestV1; createHandler(options: { base: string }): AppHandler }>

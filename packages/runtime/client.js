@@ -1,0 +1,194 @@
+import { mountHref, parseAddress, validPath } from '@norejs/esmapp-contract'
+
+const mounted = new WeakMap()
+
+export function createPathnameNavigation(base, browser = window) {
+  const listeners = new Set()
+  const read = () => {
+    const { pathname, search, hash } = browser.location
+    if (base === '/') return parseAddress(pathname + search + hash)
+    if (pathname !== base && !pathname.startsWith(base + '/')) return null
+    return parseAddress((pathname.slice(base.length) || '/') + search + hash)
+  }
+  let current = read()
+  if (!current) throw new TypeError('Current URL is outside the mount path')
+  let currentHref = mountHref(base, current)
+  const publish = () => {
+    const next = read()
+    if (!next) return
+    const href = mountHref(base, next)
+    if (href === currentHref) return
+    current = next
+    currentHref = href
+    for (const listener of listeners) listener()
+  }
+  browser.addEventListener('popstate', publish)
+  browser.addEventListener('hashchange', publish)
+  return {
+    getSnapshot: () => current,
+    href: address => mountHref(base, address),
+    commit(address, { replace }) {
+      const href = mountHref(base, address)
+      if (href === currentHref) return
+      const history = browser.history
+      if (replace) history.replaceState(history.state, '', href)
+      else history.pushState(null, '', href)
+      publish()
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    dispose() {
+      browser.removeEventListener('popstate', publish)
+      browser.removeEventListener('hashchange', publish)
+      listeners.clear()
+    },
+  }
+}
+
+function resourceURL(base, path, queryAllowed) {
+  if (typeof path !== 'string' || path.includes('#')) throw new TypeError('Expected a scoped resource path')
+  const name = path.split('?')[0]
+  if (!validPath(name) || (!queryAllowed && path !== name)) throw new TypeError('Expected a scoped resource path')
+  const url = new URL(path, base)
+  if (!url.href.startsWith(base)) throw new TypeError('Resource outside application scope')
+  return url.href
+}
+
+function stylesheet(document, href, instanceId, signal) {
+  const existing = [...document.querySelectorAll('link[data-esmapp-style]')].find(link => {
+    return link.dataset.esmappStyle === instanceId && link.href === href && link.rel === 'stylesheet'
+  })
+  const link = existing ?? document.createElement('link')
+  const ready = new Promise((resolve, reject) => {
+    if (link.sheet) {
+      resolve()
+      return
+    }
+    function cleanup() {
+      link.removeEventListener('load', load)
+      link.removeEventListener('error', error)
+      signal.removeEventListener('abort', abort)
+    }
+    function load() { cleanup(); resolve() }
+    function error() { cleanup(); reject(new Error('ESMApp stylesheet failed to load')) }
+    function abort() { cleanup(); reject(signal.reason) }
+    link.addEventListener('load', load, { once: true })
+    link.addEventListener('error', error, { once: true })
+    signal.addEventListener('abort', abort, { once: true })
+    if (!existing) {
+      link.rel = 'stylesheet'
+      link.crossOrigin = 'anonymous'
+      link.href = href
+      link.dataset.esmappStyle = instanceId
+      document.head.append(link)
+    }
+  })
+  return { ready, dispose: () => { if (!existing) link.remove() } }
+}
+
+function interruptible(promise, signal) {
+  if (signal.aborted) return Promise.reject(signal.reason)
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
+  })
+}
+
+export function mountFragment({
+  plan, root, overlayRoot, navigation, transport = fetch, onError = console.error, timeoutMs = 10_000,
+}) {
+  const { fragment, browser, identifierPrefix } = plan
+  if (root.dataset.esmappInstance !== fragment.target.instanceId || !root.isConnected
+    || (overlayRoot && (overlayRoot === root || overlayRoot.ownerDocument !== root.ownerDocument))
+    || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw new TypeError('Invalid ESMApp workspace')
+  if (mounted.has(root)) throw new TypeError('ESMApp workspace already mounted')
+
+  const lifetime = new AbortController()
+  const signal = lifetime.signal
+  const timeout = setTimeout(() => handle.dispose(new Error('ESMApp activation timed out')), timeoutMs)
+  const styles = []
+  let activation
+  const handle = {
+    ready: null,
+    dispose(reason) {
+      if (signal.aborted) return
+      lifetime.abort(reason)
+      clearTimeout(timeout)
+      mounted.delete(root)
+      try {
+        activation?.dispose()
+      } finally {
+        for (const style of styles) style.dispose()
+      }
+    },
+  }
+  mounted.set(root, handle)
+  const current = () => {
+    signal.throwIfAborted()
+    if (!root.isConnected || mounted.get(root) !== handle) throw new Error('ESMApp workspace was removed')
+  }
+  handle.ready = (async () => {
+    try {
+      for (const url of new Set(browser.styles)) {
+        styles.push(stylesheet(root.ownerDocument, url, fragment.target.instanceId, signal))
+      }
+      const [module] = await interruptible(Promise.all([
+        import(/* @vite-ignore */ /* webpackIgnore: true */ /* turbopackIgnore: true */ browser.entry), ...styles.map(style => style.ready),
+      ]), signal)
+      current()
+      if (typeof module.activate !== 'function') throw new TypeError('ESMApp entry does not export activate')
+      activation = module.activate({
+        root, overlayRoot, target: fragment.target, snapshot: fragment.snapshot, identifierPrefix, signal,
+        location: { getSnapshot: () => navigation.getSnapshot(), subscribe: callback => navigation.subscribe(callback) },
+        navigate(address, options = {}) { current(); navigation.commit(address, { replace: options.replace ?? false }) },
+        href: address => navigation.href(address),
+        asset: path => resourceURL(browser.assetBase, path, false),
+        request(path, options = {}) {
+          current()
+          const url = resourceURL(browser.apiBase, path, true)
+          return transport(url, {
+            ...options, redirect: 'error',
+            signal: options.signal ? AbortSignal.any([signal, options.signal]) : signal,
+          })
+        },
+        reportError(error) { if (!signal.aborted) onError(error) },
+      })
+      await interruptible(Promise.resolve(activation.ready), signal)
+      current()
+      clearTimeout(timeout)
+    } catch (error) {
+      handle.dispose(error)
+      throw error
+    }
+  })()
+  return handle
+}
+
+export function bootFragment({ plan, base, root, overlayRoot, status, transport, onError = console.error }) {
+  const navigation = createPathnameNavigation(base, root.ownerDocument.defaultView)
+  const report = error => {
+    status.hidden = false
+    onError(error)
+  }
+  let mount
+  try {
+    mount = mountFragment({ plan, root, overlayRoot, navigation, transport, onError: report })
+  } catch (error) {
+    navigation.dispose()
+    report(error)
+    return () => {}
+  }
+  mount.ready.then(() => {
+    root.dataset.esmappReady = 'true'
+  }, error => {
+    if (error?.name !== 'AbortError') report(error)
+  })
+  return () => {
+    mount.dispose()
+    navigation.dispose()
+    delete root.dataset.esmappReady
+  }
+}

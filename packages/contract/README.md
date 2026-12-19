@@ -1,9 +1,10 @@
 # @norejs/esmapp-contract
 
-ESMApp 的 TypeScript 契约预览。可单独安装归档并用 `import type` 引用应用处理器、片段和激活接口。`ManifestV1` 由应用进程内部读取，`appVersion` 用于展示和诊断。
+ESMApp v1 request, fragment, and activation contracts.
 
-```ts
-import type { AppHandler, BrowserEntryV1, FragmentV1 } from '@norejs/esmapp-contract'
-```
+The package exposes TypeScript types and platform-only helpers for child
+addresses, fragment query encoding, target matching, and scoped mount plans.
+The host and application runtime are provided by `@norejs/esmapp`.
 
-这个版本用于仓库内核验和打包验收。来自文件、HTTP 或浏览器的数据仍需通过运行时校验。
+Run the repository's `npm run test:contract` and `npm run test:protocol`
+commands to verify the state model and the compiled transport behavior.

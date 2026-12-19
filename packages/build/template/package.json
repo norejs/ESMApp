@@ -1,0 +1,22 @@
+{
+  "name": "esmapp-example",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "esmapp dev",
+    "build": "esmapp build",
+    "check": "esmapp check",
+    "start": "node dist/app/server/start.mjs"
+  },
+  "dependencies": {
+    "@norejs/esmapp": "0.1.0-beta.0",
+    "@norejs/esmapp-contract": "0.1.0-beta.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "7.18.8"
+  },
+  "devDependencies": {
+    "@norejs/esmapp-build": "0.1.0-beta.0"
+  }
+}

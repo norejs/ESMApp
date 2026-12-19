@@ -56,6 +56,7 @@ export interface RenderInput {
   principal: Readonly<{ subjectId: string; claims: Record<string, JSONValue> }>
   identifierPrefix: string
   assetBase: string
+  href(address: ChildAddress): string
   signal: AbortSignal
 }
 
@@ -104,3 +105,26 @@ export interface NavigationPort {
   commit(target: ChildAddress, options: { replace: boolean }): void
   href(target: ChildAddress): string
 }
+
+export interface MountPlan {
+  fragment: FragmentV1
+  identifierPrefix: string
+  browser: BrowserResources
+}
+
+export const protocolMajor: 1
+export const assetPrefix: '_esmapp/assets/'
+export const fragmentPath: '_esmapp/fragment'
+export function validId(value: unknown): value is string
+export function validPath(path: unknown, absolute?: boolean): path is string
+export function validAddress(value: unknown): value is ChildAddress
+export function parseAddress(value: string): ChildAddress
+export function validTarget(target: unknown): target is Target
+export function sameTarget(left: unknown, right: unknown): boolean
+export function readFragmentRequest(query: URLSearchParams): Target
+export function fragmentQuery(target: Target): URLSearchParams
+export function mountPath(value: unknown): string
+export function mountHref(base: string, address: ChildAddress): string
+export function appBaseURL(value: string | URL): URL
+export function resolveAppPath(base: string | URL, prefix: string, path: string): string
+export function validateFragment(fragment: unknown, expected: Target, base: string | URL): MountPlan

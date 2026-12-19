@@ -1,86 +1,117 @@
-# ESMApp 开发者接入流程
+# ESMApp 快速开始
 
-ESMApp 子应用是一套可独立启动的全栈应用。它提供 SSR 片段、浏览器 ESM 与样式，以及自己的业务 API。宿主注册应用入口，通过扩展契约组合首屏、激活应用并同步路由。首版模板采用 **React Router 7 Data Mode + Vite**。
+示例业务是商品目录。子应用使用 React Router 7，有列表、详情、库存表单和一个按需加载的弹层内容。同一个构建可以独立运行，也可以由 Node 或 Next.js 宿主消费。需要 Node.js 22.12 或更高版本。
 
-`esmapp` CLI 由 `@norejs/esmapp-build` 提供。子应用服务与宿主适配器属于 `@norejs/esmapp`，契约类型来自 `@norejs/esmapp-contract`。当前契约包已有本地预览，下面的命令展示运行时和 CLI 交付后的目标用法。 [技术规范](ssr-extension-spec.md)
+## 1. 安装本地包并创建应用
 
-## 1. 创建并独立运行子应用
+在 ESMApp 仓库中生成 npm 安装包。打包命令将三个 tarball 安装到仓库之外，再用实际安装到消费者项目的 CLI 和运行时跑浏览器测试。
 
 ```sh
-npm exec --package=@norejs/esmapp-build -- esmapp init catalog
+npm ci
+npx playwright install chromium webkit
+npm run pack:verified
+```
+
+从项目工作区创建自己的子应用。把第一行替换为当前 ESMApp 仓库的绝对路径。
+
+```sh
+ESMAPP_REPO=/absolute/path/to/esmapp
+ESMAPP_TGZ="$ESMAPP_REPO/dist/packages"
+mkdir esmapp-bootstrap
+cd esmapp-bootstrap
+npm install "$ESMAPP_TGZ"/norejs-esmapp-*.tgz
+npx --no-install esmapp init catalog
 cd catalog
-npm install
-npm exec -- esmapp dev
+npm install \
+  "$ESMAPP_TGZ/norejs-esmapp-0.1.0-beta.0.tgz" \
+  "$ESMAPP_TGZ/norejs-esmapp-contract-0.1.0-beta.0.tgz" \
+  "$ESMAPP_TGZ/norejs-esmapp-build-0.1.0-beta.0.tgz"
+npm run dev
 ```
 
-模板生成 React 路由、SSR 与浏览器入口及应用配置。业务开发者可以在同一个项目里维护页面和服务端逻辑。
+打开 `http://127.0.0.1:4173/products/1`。模板默认使用演示身份与应用进程内存数据。此模式用于本地开发。`esmapp dev` 每次启动执行构建并预览，修改代码后重启即可。
 
-```text
-catalog/
-  esmapp.config.ts
-  src/
-    routes.tsx
-    entry.client.tsx
-    entry.server.tsx
-    server/
-      products.ts
-      api.ts
-    workspace.css
+## 2. 编写全栈应用
+
+```ts
+import { defineApp } from '@norejs/esmapp-build'
+
+export default defineApp({
+  appId: 'catalog',
+  serverEntry: './src/entry.server.jsx',
+  clientEntry: './src/entry.client.jsx',
+})
 ```
 
-商品详情 loader 可以在 SSR 时直接调用 `server/products.ts` 读取数据。库存保存由应用的 API 处理，服务端校验用户身份、商品归属和写入权限。进入浏览器后，后续 loader/action 通过 `request()` 调用同一个应用的业务接口。数据库连接、服务端密钥和敏感上下文留在子应用服务端。
-
-应用服务提供三类地址。以应用基址 `http://localhost:4301/` 为例：
-
-| 地址 | 作用 |
+| 文件 | 开发时关注 |
 | --- | --- |
-| `/_esmapp/fragment` | 接收宿主传入的子路由，返回 SSR HTML、首屏快照和浏览器入口。 |
-| `/_esmapp/assets/*` | 提供浏览器 ESM、CSS、分包、字体与图片。 |
-| `/api/*` | 提供商品查询、库存保存等应用自己定义的业务路由。 |
+| `src/routes.jsx` | 页面、路由、loader/action 和 React UI。应用内链接复用模板的 `AppLink`，以宿主地址渲染真实链接 |
+| `src/entry.server.jsx` | 应用身份、SSR、访问业务数据与 API。数据库连接和密钥在这里或 `*.server.*` 中使用 |
+| `src/entry.client.jsx` | 激活容器、使用 SSR 的 `loaderData`、订阅宿主 URL、通过 `context.request` 访问业务 API |
+| `src/workspace.css` | 为应用样式使用独立前缀。弹层需要 portal 时使用宿主提供的 `overlayRoot` |
 
-模板的开发预览可通过同一应用服务验证页面、资源请求和读写。
+在应用代码中通过 `href` 生成链接，通过构建导入或 `asset` 使用静态资源，通过 `request` 调用 API。这样宿主深链、子应用资源和业务请求各自沿正确的基址执行。业务可以扩展普通服务端 HTTP 逻辑，通过应用端工厂的 `api` 或自己的 Fetch handler 暴露接口。
 
-## 2. 构建并启动应用
+SDK 由宿主在 `activate(context)` 中传入。React Router 模板在这里将 `context.request()` 接入 loader 和 action，业务页面继续使用路由组件和表单。自定义适配器可以在同一个入口把 `context.navigate()`、`context.href()`、`context.asset()` 传给对应的业务模块。将可变的实例状态建在 `activate()` 内，并在 `dispose()` 中释放监听、定时器和弹层。原生浏览器全局对象保留默认行为，当前 SDK 尚未提供持久存储接口。 [React Router 模板的浏览器入口](../packages/build/template/src/entry.client.jsx)
+
+## 3. 构建和运行
 
 ```sh
-npm exec -- esmapp build
-npm exec -- esmapp check dist/app
-npm exec -- esmapp start
+npm run build
+npm run check
+npm start -- --port 4173
 ```
 
-构建输出应用 handler、渲染器、浏览器 ESM、CSS、分包与内部清单。检查验证文件齐全、服务端文件和公开资源分开。应用启动后由自己的路由提供这些资源。开发者可以将同一个 Fetch handler 接入支持 Fetch 的服务环境，在独立应用服务或宿主进程内运行。
+部署 `dist/app/` 加上应用运行依赖。运行入口是 `node dist/app/server/start.mjs`，支持 `PORT`、`ESMAPP_PUBLIC_BASE` 与 `ESMAPP_LISTEN_HOST`。同一归档也可通过 `dist/app/server/index.mjs` 的 `createHandler({ base })` 由宿主服务挂到公开前缀。
 
-## 3. 主应用注册公开入口
+`esmapp check` 检查清单、服务端入口与静态资源列表。应用版本默认来自 `package.json`，宿主沿稳定入口获取当前返回的版本和浏览器资源。部署负责切版、回滚和保留旧指纹文件。
 
-```tsx
+## 4. 用参考宿主体验
+
+先停止独立预览，然后在生成的 `catalog` 中用服务间演示身份启动生产构建。
+
+```sh
+ESMAPP_DEMO_KEY=local-catalog-demo npm start
+```
+
+在另一个终端，进入 ESMApp 仓库启动 Node 宿主。
+
+```sh
+ESMAPP_DEMO_KEY=local-catalog-demo node examples/node-host/host.mjs
+```
+
+访问 [Node 宿主](http://127.0.0.1:4180/)，以 editor 或 viewer 打开商品目录。
+
+用 Next.js 宿主消费同一个商品服务。
+
+```sh
+NEXT_TELEMETRY_DISABLED=1 npm run build --workspace @norejs/esmapp-next-example
+ESMAPP_DEMO_KEY=local-catalog-demo npm run start --workspace @norejs/esmapp-next-example -- --hostname 127.0.0.1 --port 4181
+```
+
+访问 [Next.js 宿主](http://127.0.0.1:4181/)。两个宿主都可以切换列表与详情、打开弹层并读取懒加载内容。viewer 可以阅读，editor 可以保存库存。商品存储在子应用进程内，服务重启恢复样例数据。
+
+## 5. 接进自己的宿主
+
+服务端注册子应用。真实集成应使用应用自己的会话以及可在应用服务器端验证的服务间身份。
+
+```ts
+import { createRegistry, prepareFragment } from '@norejs/esmapp/server'
+
+const registry = createRegistry()
 const catalog = registry.register({
   appId: 'catalog',
   base: '/catalog',
   appBase: 'https://apps.example.com/catalog/',
-  authorize: authorizeCatalogAccess,
+  authorize: request => canAccessCatalog(request),
+  headers: request => catalogServiceCredentials(request),
 })
 
-const plan = await fragments.prepare({ app: catalog, request })
-
-<FragmentMount plan={plan} navigation={catalogNavigation} />
+const result = await prepareFragment({
+  app: catalog,
+  request,
+  instanceId: 'catalog',
+})
 ```
 
-`base` 是主应用菜单与路由前缀。用户访问 `/catalog/items/42` 时，宿主向应用请求子路由 `/items/42` 的片段。应用返回浏览器 ESM、CSS 和 API 的相对地址，宿主按 `appBase` 解析。Node 或 Next.js 宿主使用同一份应用响应。
-
-- 工作区站内链接通过 `navigate/href` 交给宿主更新顶层地址。
-- 应用媒体通过 `asset()` 拿到自己的资源地址。
-- 浏览器 loader/action 通过 `request()` 调用自己的 API，宿主仅负责约定的传输与身份接入。
-
-## 4. 版本号与部署
-
-应用从 `package.json` 的 `version` 或构建配置读取版本号，在片段中返回 `appVersion`。主应用可显示和记录这个值。协议兼容性由 `protocolMajor` 判断。
-
-部署平台选择承接请求的应用版本，执行发布、流量切换与回滚。宿主配置中的 `appBase` 保持稳定，按当前片段里的资源地址消费。部署需要维持旧页面时，由应用和部署共同保留旧页面可能请求的资源，并维持 API 兼容。开发阶段和生产阶段均通过应用路由访问资源与业务接口。
-
-## 当前验证进展
-
-- 仓库中的[路由与浏览器对照实验](../experiments/router-comparison/README.md)通过了 React Router 的关闭 JS 首屏、双容器激活、路由、保存和卸载验证。
-- 早期 `weftline` 的独立 Catalog 服务已同时提供 SSR 片段、资源和业务 API。隔离重建两个 Next.js 应用后，`/router-catalog` 在 Chromium 与 WebKit 通过无 JS 深链、单次 loader、保存刷新和前进后退。旧原型的 `/apps/catalog` 在 Chromium 通过 A → B → A 切版。这是历史原型的测试记录。
-- 下一轮的最小验收只启动一个 ESMApp 商品应用，通过同一基址读片段、加载 ESM/CSS 和分包、调用读写 API。随后接入 Node 与 Next.js 两种宿主，确认两者都消费同一个服务入口。
-
-早期原型可在 `weftline` 工作区执行 `npm ci`、`npm run build:example`。随后在两个终端分别运行 `npm run example:catalog` 与 `npm run example:host`，打开 `http://127.0.0.1:4300/router-catalog`。测试账号用于本地验证，当前契约仍按[技术规范](ssr-extension-spec.md)实现。
+遇到 `plan` 时，React 宿主交给 `FragmentMount`，并通过浏览器端模块提供业务请求 transport。原生宿主在工作区输出 `plan.fragment.html`，为根设置 `data-esmapp-instance`，再用 `bootFragment` 或 `mountFragment` 激活。宿主处理 not-found、redirect 和服务错误。产品环境要替换示例权限与内存数据，并针对实际身份、域名、CSP 和切版流程完成联验。 [Node 宿主源码](../examples/node-host/host.mjs) · [Next.js 宿主源码](../examples/next-host/app/catalog/[[...path]]/page.jsx) · [完整规范](ssr-extension-spec.md)

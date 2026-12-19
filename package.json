@@ -5,17 +5,25 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "experiments/*"
+    "experiments/*",
+    "examples/next-host"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "scripts": {
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test:types && npm run test --workspaces --if-present && npm run test:protocol && npm run test:integration && npm run test:next",
     "test:contract": "npm run test --workspace @norejs/esmapp-contract",
-    "test:browser": "npm run test --workspace @norejs/esmapp-router-comparison"
+    "test:browser": "npm run test --workspace @norejs/esmapp-router-comparison",
+    "test:integration": "node tests/full-stack.mjs",
+    "test:next": "node tests/next-host.mjs",
+    "test:protocol": "node --test tests/protocol.test.mjs",
+    "pack:verified": "node tests/full-stack.mjs --pack",
+    "test:types": "tsc --noEmit --strict --module nodenext --moduleResolution nodenext --lib es2024,dom packages/contract/index.d.ts packages/runtime/*.d.ts packages/build/index.d.ts"
   },
   "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
     "playwright": "1.58.2",
     "typescript": "7.1.2",
     "vite": "7.3.8"

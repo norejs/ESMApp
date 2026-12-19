@@ -1,0 +1,23 @@
+import type { ChildAddress, MountPlan, RenderOutcome } from '@norejs/esmapp-contract'
+export interface Registration {
+  appId: string
+  base: string
+  appBase: string
+  authorize(request: Request): boolean | Promise<boolean>
+  headers?(request: Request): HeadersInit | Promise<HeadersInit>
+  transport?(request: Request): Response | Promise<Response>
+  timeoutMs?: number
+}
+export class ESMAppError extends Error {
+  code: 'not-found' | 'denied' | 'upstream' | 'protocol' | 'timeout' | 'aborted'
+  constructor(code: ESMAppError['code'], cause?: unknown)
+}
+export function childAddress(url: string | URL, base: string): ChildAddress | null
+export function createRegistry(): {
+  register(registration: Registration): Readonly<Registration>
+  match(url: string | URL): Readonly<Registration> | null
+}
+export function prepareFragment(options: {
+  app: Readonly<Registration>; request: Request; instanceId: string; generation?: number; requestId?: number
+}): Promise<{ kind: 'plan'; plan: MountPlan } | Exclude<RenderOutcome, {kind: 'rendered'}>>
+export function escapeJSON(value: unknown): string

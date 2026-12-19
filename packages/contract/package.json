@@ -1,20 +1,21 @@
 {
   "name": "@norejs/esmapp-contract",
   "description": "TypeScript contracts for ESMApp manifests, server rendering, and browser activation.",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-beta.0",
   "type": "module",
   "license": "MIT",
   "exports": {
     ".": {
-      "types": "./index.d.ts"
+      "types": "./index.d.ts",
+      "default": "./wire.js"
     }
   },
   "types": "./index.d.ts",
   "files": [
     "index.d.ts",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "wire.js"
   ],
   "scripts": {
     "test": "tsc --noEmit --strict --skipLibCheck --lib es2022,dom index.d.ts && node --test ssr-extension-model.test.mjs"

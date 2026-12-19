@@ -1,0 +1,10 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f8faf9; color: #173033; font: 16px/1.5 system-ui; }
+header { padding: 1.15rem 1.5rem; color: white; background: #143b3a; font-weight: 670; }
+header span { margin-left: .7rem; font-weight: 400; opacity: .8; }
+.shell { display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; min-height: calc(100vh - 3.8rem); }
+nav { padding: 1rem; background: white; border-right: 1px solid #d4e3de; }
+nav a { display: block; padding: .55rem .75rem; color: #176b59; border-radius: .45rem; }
+nav a:hover { background: #e3f1ee; }
+.content { min-width: 0; }
+.overview { padding: 1.5rem; }

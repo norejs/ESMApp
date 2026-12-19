@@ -1,0 +1,18 @@
+{
+  "name": "@norejs/esmapp",
+  "version": "0.1.0-beta.0",
+  "description": "Full-stack application and host runtime for ESMApp.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./app": { "types": "./app.d.ts", "default": "./app.js" },
+    "./server": { "types": "./server.d.ts", "default": "./server.js" },
+    "./client": { "types": "./client.d.ts", "default": "./client.js" },
+    "./react": { "types": "./react.d.ts", "default": "./react.js" },
+    "./node": { "types": "./node.d.ts", "default": "./node.js" }
+  },
+  "files": ["*.js", "*.d.ts"],
+  "dependencies": { "@norejs/esmapp-contract": "0.1.0-beta.0" },
+  "peerDependencies": { "react": "^19.0.0" },
+  "peerDependenciesMeta": { "react": { "optional": true } }
+}

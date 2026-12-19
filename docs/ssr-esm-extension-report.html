@@ -224,12 +224,12 @@
 
       <section id="architecture">
         <h2>分层与构建</h2>
-        <p>仓库名为 <code>norejs/esmapp</code>，契约包为 <code>@norejs/esmapp-contract</code>。拟定的应用和宿主运行时为 <code>@norejs/esmapp</code>。构建包 <code>@norejs/esmapp-build</code> 将提供 <code>esmapp init</code>、<code>dev</code>、<code>build</code>、<code>check</code> 和 <code>start</code>。应用配置使用 <code>esmapp.config.ts</code>。</p>
+        <p>仓库名为 <code>norejs/ESMApp</code>，契约包为 <code>@norejs/esmapp-contract</code>。应用和宿主运行时为 <code>@norejs/esmapp</code>。构建包 <code>@norejs/esmapp-build</code> 提供 <code>esmapp init</code>、<code>dev</code>、<code>build</code>、<code>check</code> 和 <code>start</code>。应用配置使用 <code>esmapp.config.ts</code>。</p>
         <figure>
           <div class="diagram">
             <div class="node"><strong>业务层 · React 页面与服务端逻辑</strong><p>页面、路由、样式、loader、action、API 和权限校验。</p></div>
             <div class="arrow" aria-hidden="true">↓</div>
-            <div class="node"><strong>构建层 · Vite 插件</strong><p>生成可启动的全栈应用产物，包含服务端与浏览器入口。</p></div>
+            <div class="node"><strong>构建层 · ESMApp CLI 与 Vite</strong><p>生成可启动的全栈应用产物，包含服务端与浏览器入口。</p></div>
             <div class="arrow" aria-hidden="true">↓</div>
             <div class="lane">
               <div class="node"><strong>应用服务 · SSR 与业务 API</strong><p>Fetch handler 执行服务端逻辑、渲染首屏并处理读写。</p></div>
@@ -242,7 +242,7 @@
           </div>
           <figcaption>应用读取构建清单并生成资源地址。浏览器加载当前片段引用的产物。</figcaption>
         </figure>
-        <p>历史案例用 Next.js 承载宿主页面与子服务接口。<code>withMinister</code> 能随 <code>next build</code> 触发独立的 Vite 构建，所得目录与 <code>.next</code> 分开。组件、字体和 CSS 依赖按嵌入构建的配置处理。对于高度依赖 App Router 或 RSC 的现有应用，早期探针仅验证了显式容器入口和同构建资源，跨构建复用还需要独立验收。<a href="#ref-build">构建与 Next.js 探针</a></p>
+        <p>当前参考实现使用 React Router 7 Data Mode 开发商品应用，由 ESMApp CLI 构建，分别交给 Node HTTP 和 Next.js App Router 宿主消费。Next.js 负责宿主 SSR 和菜单，子应用内部地址由宿主 History API 和 React Router 内存路由协作。<a href="#ref-build">构建与参考宿主</a></p>
       </section>
 
       <section id="contract">
@@ -270,14 +270,14 @@
         <ul>
           <li><code>protocolMajor</code> 用于检查协议兼容性。<code>appVersion</code> 用于展示和诊断。</li>
           <li><code>snapshot</code> 只包含浏览器可读取的业务数据。子路由与实例标识需要和请求匹配。服务端和激活入口共享快照与 React 实例 ID 前缀。</li>
-          <li><code>activate(context)</code> 接收工作区节点、弹层节点、快照、位置订阅、导航、请求和取消信号，返回实例的清理函数。</li>
+          <li><code>activate(context)</code> 接收工作区节点、弹层节点、快照、位置订阅和实例级 SDK。子应用显式调用 SDK 的导航、请求、资源等接口，并返回就绪 Promise 与清理函数。</li>
           <li>宿主按应用基址解析响应里的资源和 API 地址。子应用通过自己的路由提供相应内容。</li>
         </ul>
         <details open>
           <summary>子应用启动与宿主注册</summary>
-          <p>以下为目标接口。子应用启动后自行提供片段、资源和业务 API。</p>
+          <p>在应用目录执行以下命令。子应用启动后自行提供片段、资源和业务 API。</p>
           <pre class="scroll" tabindex="0"><code>esmapp build
-esmapp check dist/app
+esmapp check
 esmapp start</code></pre>
           <pre class="scroll" tabindex="0"><code>registry.register({
   appId: 'catalog',
@@ -308,7 +308,7 @@ esmapp start</code></pre>
         </details>
         <details>
           <summary>从商品详情打开库存编辑时</summary>
-          <p>基础运行时请求新的片段与资源，再替换当前实例。React Router 持久路由探针在已经激活的实例里执行 loader 或 action，并把完成的子导航同步回宿主 URL。直接打开与刷新仍走服务端片段。</p>
+          <p>宿主接收导航并提交浏览器地址，已激活实例中的 React Router 按新地址执行 loader 或 action。直接打开与刷新通过服务端获取片段。</p>
         </details>
         <p class="source"><a href="#ref-runtime">宿主适配器与浏览器运行时</a></p>
       </section>
@@ -325,19 +325,19 @@ esmapp start</code></pre>
             </tbody>
           </table>
         </div>
-        <p><code>pathname</code> 的外层 hash 由浏览器在激活后同步。独立实例拥有自己的 React 根、取消信号和弹层容器。普通导航可以保留旧界面直到目标片段和资源准备好，离开页面时回收活跃实例。</p>
-        <p>数据密集扩展可以采用 React Router 路由共享方案。子服务通过 <code>createStaticHandler</code> 和 <code>createStaticRouter</code> 生成首屏，浏览器从 loader 数据初始化 <code>createMemoryRouter</code>。原型已验证持久路由中的单次 loader 请求，复制宿主页链接、新标签页和复杂重定向的语义仍需补验。<a href="#ref-router">Data Mode 探针记录</a></p>
+        <p>首版内置 <code>pathname</code> 导航端口，其他两种是早期原型探索的绑定方式，可按同一导航接口扩展。外层 hash 由浏览器在激活后同步。独立实例拥有自己的 React 根、取消信号和弹层容器，离开页面时由宿主释放。</p>
+        <p>子服务通过 <code>createStaticHandler</code> 和 <code>createStaticRouter</code> 生成首屏，浏览器从 loader 数据初始化 <code>createMemoryRouter</code>。参考宿主的自动验收覆盖深链、重复查询键、hash、前进后退和内部导航单次 loader。<a href="#ref-router">路由验证</a></p>
       </section>
 
       <section id="isolation">
         <h2>隔离、样式与相对路径</h2>
         <div class="scroll" tabindex="0" role="region" aria-label="实例边界和集成要求">
           <table>
-            <thead><tr><th scope="col">关注点</th><th scope="col">原型机制</th><th scope="col">接入边界</th></tr></thead>
+            <thead><tr><th scope="col">关注点</th><th scope="col">首版机制</th><th scope="col">接入边界</th></tr></thead>
             <tbody>
-              <tr><th scope="row">CSS 与弹层</th><td>构建时用 <code>@scope</code> 限定选择器，重命名 keyframes。工作区和弹层使用同一应用标记。</td><td>宿主继承样式仍可进入工作区。主题用 CSS 变量，组件库使用 <code>overlayRoot</code>，焦点和滚动锁按宿主规则验收。</td></tr>
+              <tr><th scope="row">CSS 与弹层</th><td>模板使用应用选择器限定样式，弹层用原生 <code>dialog</code>。</td><td>宿主继承样式仍可进入工作区。组件库可以使用 <code>overlayRoot</code>，焦点和滚动锁需要验收。</td></tr>
               <tr><th scope="row">脚本与信任</th><td>同文档 ESM、独立 React 根、实例级卸载。宿主显式注册扩展。</td><td>浏览器模块具有宿主页面上下文的权限。此模式面向可信第一方应用。</td></tr>
-              <tr><th scope="row">地址与请求</th><td>构建资源通过固定应用路径转发。业务代码通过注入的 <code>navigate</code>、<code>request</code> 和 <code>overlayRoot</code> 协作。</td><td>原生 <code>href</code>、<code>src</code> 按宿主文档解析。业务链接、静态资源和 API 采用明确的基址。</td></tr>
+              <tr><th scope="row">地址与请求</th><td>应用服务通过固定路径提供构建资源。子应用显式使用 <code>navigate</code>、<code>href</code>、<code>asset</code> 和 <code>request</code>。</td><td>原生 <code>href</code>、<code>src</code> 按宿主文档解析。业务链接、静态资源和 API 采用明确的基址。</td></tr>
             </tbody>
           </table>
         </div>
@@ -348,7 +348,7 @@ esmapp start</code></pre>
 
       <section id="agent">
         <h2>Agent 如何按契约交付一个扩展</h2>
-        <p>Agent 友好来自固定的输入、自动生成的入口和可运行的验收。Agent 主要生成业务实现，框架项目维护模板、构建插件与宿主适配器。以下是工程化交付流程，尚需抽取为正式模板和 CI 门槛。</p>
+        <p>Agent 与开发者使用同一个 <code>esmapp init</code> 模板和验收流程。仓库的 GitHub Actions 运行相同的协议、构建和浏览器检查。</p>
         <div class="scroll" tabindex="0" role="region" aria-label="Agent 交付与验收">
           <table>
             <thead><tr><th scope="col">步骤</th><th scope="col">Agent 或开发者提供</th><th scope="col">自动检查</th></tr></thead>
@@ -379,31 +379,32 @@ esmapp start</code></pre>
           <table>
             <thead><tr><th scope="col">项目</th><th scope="col">状态</th><th scope="col">证据或验收条件</th></tr></thead>
             <tbody>
-              <tr><th scope="row">片段协议与构建</th><td><span class="state">已复跑</span></td><td><code>npm run test:fragment</code> 共 3 项通过，覆盖查询参数与 hash、片段协议与资源边界、Vite SSR/ESM/CSS 产物。</td></tr>
-              <tr><th scope="row">商品 SSR 与路由</th><td><span class="state">历史实测</span></td><td>原型记录覆盖关闭 JS 直达 SSR、浏览器 loader、表单持久化、刷新与前进后退。</td></tr>
+              <tr><th scope="row">片段协议与构建</th><td><span class="state">已复跑</span></td><td><code>npm run test:contract</code> 和 <code>npm run test:protocol</code> 验证路径、协议、授权、取消与资源边界。</td></tr>
+              <tr><th scope="row">商品 SSR 与路由</th><td><span class="state">通过</span></td><td>Chromium 和 WebKit 验证关闭 JS 首屏、原位激活、单次 loader、保存、深链和前进后退。</td></tr>
               <tr><th scope="row">构建期 JS 代理</th><td><span class="state">已复跑</span></td><td>Chromium 和 Playwright WebKit 验证 Axios Fetch 适配器、debug、Lodash、A/B 实例及卸载清理。该实验独立于 SSR 片段。</td></tr>
-              <tr><th scope="row">全栈应用与宿主闭环</th><td><span class="state pending">待试点</span></td><td>只启动子应用即可访问片段、资源与读写 API。再让 Node 与 Next.js 宿主消费同一应用入口。</td></tr>
+              <tr><th scope="row">全栈应用与宿主闭环</th><td><span class="state">通过</span></td><td>独立安装 tarball 后生成并构建应用。Node 与 Next.js 消费同一契约，应用提供片段、资源和读写 API。</td></tr>
               <tr><th scope="row">Agent 自助交付</th><td><span class="state pending">待试点</span></td><td>用空白模板生成第二个扩展，仅通过声明注册与契约测试完成接入，记录必要的人工配置和适配。</td></tr>
             </tbody>
           </table>
         </div>
-        <p>建议试点选一个可独立交付、对首屏有明确要求的第一方工作区。先固定契约与回归场景，再用第二个扩展验证复用性。达到试点门槛后，再决定是否进入独立包维护和发布。</p>
+        <p>运行 <code>npm test</code> 可复现双宿主测试。接入实际业务后，需要验证生产会话、HTTPS、CSP、部署滚动窗口及旧资源保留。安装方式见<a href="./ssr-extension-quickstart.md">快速开始</a>。</p>
       </section>
 
       <section id="references">
         <h2>资料与复现入口</h2>
         <ul class="references">
           <li id="ref-origin">历史方案与原型位于早期工作区 <code>weftline</code>，规范为 <code>docs/spec.md</code>。外部背景见 <a href="https://blog.cloudflare.com/zh-cn/better-micro-frontends/">Cloudflare 的片段组合架构</a>。</li>
-          <li id="ref-build">构建代码为 <code>weftline/packages/vite-plugin/index.js</code>，Next.js 适配见 <code>weftline/docs/next-plugin.md</code> 与 <code>weftline/examples/native-next/README.md</code>。</li>
-          <li id="ref-contract">业务接入与接口见 <code>weftline/docs/integration-example.md</code> 和 <code>weftline/docs/spec.md</code>。</li>
-          <li id="ref-runtime">运行时源码为 <code>weftline/packages/react-runtime/index.js</code> 与 <code>weftline/packages/next-adapter/index.js</code>。</li>
-          <li id="ref-router">React Router 验证见 <code>weftline/docs/react-router-probe.md</code>，应用位于 <code>weftline/examples/catalog/router/</code>。</li>
+          <li id="ref-build"><a href="../packages/build/index.js">构建代码</a>和<a href="../examples/next-host/">Next.js 参考宿主</a>。</li>
+          <li id="ref-contract"><a href="./ssr-extension-quickstart.md">开发者快速开始</a>和<a href="./ssr-extension-spec.md">技术规范</a>。</li>
+          <li id="ref-runtime"><a href="../packages/runtime/server.js">服务端组合</a>和<a href="../packages/runtime/client.js">浏览器运行时</a>。</li>
+          <li id="ref-router"><a href="../experiments/router-comparison/README.md">路由引擎实验</a>和<a href="../tests/next-host.mjs">Next.js 主链路验收</a>。</li>
           <li id="ref-proxy">全局代理实验位于 <code>weftline/experiments/global-proxy/</code>。</li>
-          <li>当前工程约定见 <a href="./ssr-extension-spec.md">ESMApp 技术规范</a>及<a href="./ssr-extension-quickstart.md">开发者接入流程</a>。</li>
         </ul>
-        <p>在早期工作区安装对应依赖与 Playwright 的 Chromium、WebKit 后，可运行构建与代理测试。完整商品应用的手动复现命令见该工作区的 <code>README.md</code>。</p>
-        <pre class="scroll" tabindex="0"><code>npm run test:fragment
-npm --prefix experiments/global-proxy test</code></pre>
+        <p>在仓库中安装依赖、运行验收并生成安装包。手动启动商品应用和参考宿主见<a href="./ssr-extension-quickstart.md">快速开始</a>。</p>
+        <pre class="scroll" tabindex="0"><code>npm ci
+npx playwright install chromium webkit
+npm test
+npm run pack:verified</code></pre>
       </section>
     </main>
   </div>

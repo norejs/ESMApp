@@ -1,30 +1,35 @@
 # ESMApp
 
-ESMApp 是支持 SSR 的轻量嵌入式子应用开发框架，面向可信第一方应用。子应用作为全栈服务独立提供 SSR 片段、浏览器 ESM、静态资源与业务 API。宿主注册应用入口、组合首屏 HTML，并在浏览器中激活子应用。应用在响应中展示版本号，部署平台负责切版与回滚。
+ESMApp 是面向可信第一方应用的轻量全栈嵌入框架。子应用通过一个 Fetch handler 提供 SSR 片段、浏览器 ESM、静态资源和业务 API。宿主保留外壳、入口授权和浏览器路由，在工作区激活子应用。应用响应携带应用版本，发布和回滚由部署负责。
 
-- [技术规范](docs/ssr-extension-spec.md)
-- [开发者接入流程](docs/ssr-extension-quickstart.md)
-- [可离线打开的架构报告](docs/ssr-esm-extension-report.html)
-- [React Router 与 TanStack Router 对照实验](experiments/router-comparison/README.md)
+子应用通过 `activate(context)` 显式使用 SDK 的请求、导航和资源接口。React Router 参考模板在应用入口完成适配，页面开发者继续使用路由、loader 和 action。
 
-本 monorepo 包含 `@norejs/esmapp-contract` 的预览类型、有限状态验证，以及独立的浏览器实验 workspace。首版子应用模板采用 React Router 7 Data Mode。构建 CLI、宿主运行时和 Next.js 适配器仍按技术规范交付。
+- [快速开始](docs/ssr-extension-quickstart.md)
+- [v1 技术规范](docs/ssr-extension-spec.md)
+- [架构报告](docs/ssr-esm-extension-report.html)
+- [路由引擎对比](experiments/router-comparison/README.md)
 
-## 项目命名与发布入口
+## Monorepo
 
-| 用途 | 名称 |
+| 路径 | 内容 |
 | --- | --- |
-| 项目与仓库 | **ESMApp** · `norejs/esmapp` |
-| 应用与宿主运行时 | `@norejs/esmapp`，拟提供 `/app`、`/server`、`/client`、`/react` 入口 |
-| 契约包 | `@norejs/esmapp-contract`，已有本地预览 |
-| 构建与 CLI | `@norejs/esmapp-build`，拟提供 `esmapp init`、`dev`、`build`、`check`、`start` |
-| 子应用配置 | `esmapp.config.ts` |
+| [packages/contract](packages/contract) | `@norejs/esmapp-contract` · 传输和激活契约 |
+| [packages/runtime](packages/runtime) | `@norejs/esmapp` · 应用、宿主、浏览器、React 与 Node 入口 |
+| [packages/build](packages/build) | `@norejs/esmapp-build` · Vite 构建、React Router 模板和 `esmapp` CLI |
+| [examples/node-host](examples/node-host) | Node HTTP SSR 宿主 |
+| [examples/next-host](examples/next-host) | Next.js App Router 宿主 |
 
-## 本地验证
+## 验收
 
 ```sh
 npm ci
 npx playwright install chromium webkit
 npm test
+npm run pack:verified
 ```
 
-使用 `npm run test:contract` 单独运行契约验证，使用 `npm run test:browser` 单独运行浏览器对照。
+`npm test` 运行类型检查、有限模型、HTTP 协议测试和 Chromium/WebKit 浏览器验证。两种宿主都消费由实际 tarball 安装和构建的子应用。`npm run pack:verified` 把通过独立安装和完整 Node 接入测试的三个 tarball 输出到 `dist/packages/`。
+
+GitHub Actions 在 `main` 和拉取请求上运行同一套验收，将通过验证的 tarball 保存为 `esmapp-npm-packages` 构建产物。
+
+本地安装版本为 `0.1.0-beta.0`。示例身份、服务密钥和商品存储面向本地验证。 [MIT 许可证](LICENSE)
