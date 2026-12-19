@@ -1,204 +1,155 @@
-# ESMApp 第一方扩展契约与参考实现方案
+# ESMApp 全栈子应用契约与参考实现方案
 
-状态为设计草案。本文定义 SSR + ESM 第一方扩展的接口与验收条件。历史原型和实验见[架构报告](ssr-esm-extension-report.html)。
+状态为设计草案。本文定义全栈子应用如何向宿主提供 SSR 片段、浏览器应用和业务接口。历史原型与实验见[架构报告](ssr-esm-extension-report.html)。
 
-ESMApp 是独立的轻量嵌入式子应用开发框架。宿主接收遵循构建契约的第一方应用归档或片段服务，组合 HTML，并在宿主文档中执行 ESM。本仓库维护自己的契约、构建工具、运行时、发布包和验收。
+## 1. 应用、宿主与部署的职责
 
-## 1. 从最小事实推导产品能力
+- **子应用**可以独立启动。应用进程负责用户与业务授权、服务端取数、SSR、浏览器资源路由和业务 API。开发者可以写 loader、action、服务端模块，以及需要的 HTTP 路由。
+- **宿主**注册可信应用的公开入口，负责菜单、访问入口、顶层路由与容器。它请求 SSR 片段，组合页面，并按响应中的地址加载 ESM。
+- **部署平台**决定哪次应用部署承接请求，并负责流量切换、回滚和旧产物保留。ESMApp 在响应中提供 `appVersion`，供宿主展示与记录。
 
-ESMApp 定义一份扩展契约，并提供它的参考实现。扩展团队可以用模板编写工作区，用 CLI 构建归档，或通过插件接入已有任务。宿主安装归档，或访问实现同一契约的服务。Next.js、Node 自有 SSR 服务与其他宿主通过各自适配器消费相同的挂载数据。
+首版模板采用 **React 19 + Vite + React Router 7 Data Mode**。先将同一个商品应用独立跑通，再用 **Node HTTP SSR 宿主**和 **Next.js App Router 宿主**消费它。浏览器 ESM 在宿主页内运行，只注册可信第一方应用。也可以在可信宿主进程里挂载应用的 Fetch handler。两种部署拓扑都使用同一组应用路由，由应用自己的 handler 响应片段、资源和 API。
 
-首版子应用模板默认采用 **React 19 + Vite + React Router 7 Data Mode**。首批验收用一个商品扩展归档，同时接入 **Node HTTP SSR 宿主**和 **Next.js App Router 宿主**。先验证进程内交付，再为同一个归档增加 HTTP 片段来源。这两种来源属于同一个扩展方案。进程内来源的 SSR ESM 模块共享宿主进程权限，浏览器 ESM 共享宿主页面权限，只注册可信第一方扩展。
-
-本方案借鉴 Lean 的做法，先定义对象与可构造条件，再写出每个上层结论依赖的下层证据。文中的规则区分代数、状态模型、运行时不变量与浏览器验收。随附 Node 有限模型枚举代表性状态，逐项检查规则。生产代码与模型的一致性、React hydration、性能和授权仍需要各自的测试。 [Lean 的命题与证明](https://lean-lang.org/theorem_proving_in_lean4/Propositions-and-Proofs/)
+规范采用可推导的义务和反例。随附 Node 有限模型检查宿主能接纳和提交哪些片段。应用 HTTP 路由、React hydration、实际网络和发布过程属于集成验收范围。 [Lean 的命题与证明](https://lean-lang.org/theorem_proving_in_lean4/Propositions-and-Proofs/)
 
 ## 2. 分层架构与允许依赖
 
-下表按底层到上层排列。箭头表示直接依赖。并列层之间通过契约交互。
-
 | 层 | 提供 | 直接依赖 | 成立依据 |
 | --- | --- | --- | --- |
-| L0 平台 | HTTP、URL、JSON、ESM、AbortSignal、可挂载容器 | 浏览器和服务端平台 | 选定 Node 与浏览器运行环境 |
-| L1 契约 | 产物清单、片段信封、路由、生命周期、错误与校验规则 | L0 | 可以独立解析和校验数据，只有通过校验的值进入下一层 |
-| L2 生产 | Workspace 源码到归档的编译与验证 | L1、构建器和视图渲染器 | 产物目录、入口和资源均可被独立消费者读取 |
-| L2 消费 | 发布解析、来源抽象、挂载计划、浏览器激活与实例状态 | L1、平台端口 | 相同归档可经本地或 HTTP 来源提供，同一状态机接收其结果 |
-| L3 适配 | React 组件、React Router 作者态桥接、Node 与 Next.js 宿主胶水 | L2，按需依赖 React、React Router 或具体宿主框架 | 用公开 API 实现端口，复用同一批契约测试 |
-| L4 使用 | CLI、Vite 插件、模板、业务扩展与宿主注册 | 对应的 L2/L3 接口 | 同一份源码可由 CLI 或插件产生同类归档，同一归档可以被不同宿主消费 |
+| L0 平台 | HTTP、Fetch、URL、JSON、ESM、AbortSignal | 浏览器和服务端平台 | 选定 Node 与浏览器运行环境 |
+| L1 契约 | 片段信封、资源地址、路由、生命周期与错误 | L0 | 独立解析和校验传输数据 |
+| L2 应用端 | 构建服务端和浏览器入口，提供 SSR、资源和业务 API | L1、构建器和视图渲染器 | 应用启动后可以独立响应三类请求 |
+| L2 消费端 | 应用注册、授权、片段校验、挂载计划与浏览器激活 | L1、平台端口 | 给定同一应用响应，各宿主得到等效挂载计划 |
+| L3 适配 | React Data Mode 应用模板、React 宿主组件、Node 与 Next.js 接入 | L2 与对应渲染器或宿主框架 | 使用公开 API 实现对应端口 |
+| L4 使用 | CLI、Vite 插件、业务应用与宿主配置 | 对应的 L2/L3 接口 | 一个全栈应用可独立运行，也可被多个宿主消费 |
 
 ```mermaid
 flowchart TD
-  Tools["模板 / CLI / Vite 插件"] --> Build["生产侧 · 构建与归档验证"]
-  Child["扩展业务代码"] --> Author["React Router 作者态适配"]
-  Author --> Build
+  Tools["模板 / CLI / Vite 插件"] --> App["应用侧 · SSR、资源、业务 API"]
+  Child["子应用业务模块"] --> App
   Next["Next.js / Node / 其他宿主"] --> Host["宿主适配器"]
-  Host --> Consume["消费侧 · 来源、挂载计划、实例运行时"]
-  Build --> Contract["协议与校验 · Manifest / Fragment / Activation"]
+  Host --> Consume["消费侧 · 片段校验、挂载计划、激活"]
+  App --> Contract["契约 · Fragment / BrowserResources / Activation"]
   Consume --> Contract
-  Contract --> Platform["URL / JSON / ESM / HTTP / 浏览器"]
+  Contract --> Platform["Fetch / URL / JSON / ESM"]
 ```
 
-构建产物是生产与消费两侧共享的值。消费端只读取归档与协议，build 工具、宿主框架和子应用路由均可独立替换。框架无关的契约可以描述 React 或其他渲染器生成的片段。首版仅对 React 配置提供可运行参考和兼容性承诺。
+构建生成的清单是应用进程加载自己产物的内部索引。宿主通过公开接口获取片段和浏览器资源地址，作者态构建器和子应用路由可独立演进。首版的参考实现范围为 React。
 
-## 3. 契约定义
+## 3. 全栈应用与宿主的消费契约
 
-### 3.1 三种标识各有职责
+### 3.1 身份、协议与版本
 
-| 标识 | 含义 | 何时变化 |
-| --- | --- | --- |
-| `protocolMajor` | 结构与语义的兼容级别 | 不兼容协议升级 |
-| `appId + buildId` | 一组不可变的服务端、浏览器和静态产物 | 子应用发布新的构建。可以是内容 ID 或部署生成的不可变 ID |
-| `instanceId + generation + requestId` | 挂载位置、挂载代次和该代次内的请求 | 实例重建时换代，导航或重试时递增请求号 |
+| 字段 | 作用 |
+| --- | --- |
+| `appId` | 标识已注册的应用，与宿主挂载路径映射。 |
+| `protocolMajor` | 判断请求与响应的结构和语义是否兼容。 |
+| `appVersion` | 应用版本号。默认来自子应用 `package.json` 的 `version`，可由应用构建配置提供。消费端可展示或记录它。 |
+| `instanceId + generation + requestId` | 匹配挂载位置、实例代次和请求，阻止过期响应提交。 |
 
-Admin 注册与菜单前缀保持稳定。内部 `buildId` 由发布源解析。它对业务唯一的要求是标识不可变产物与兼容的数据入口，显示给用户的版本号可单独定义。
+应用版本号参与诊断。协议主版本、应用身份和完整请求目标负责决定片段是否可接纳。宿主新挂载或刷新时请求同一稳定入口，由实际响应给出当前应用版本和资源地址。
 
-### 3.2 归档与 Manifest
+### 3.2 应用构建与公开路由
 
 ```text
-dist/extension/
+dist/app/
   manifest.json
+  server/index.mjs
   server/render.mjs
-  browser/entry-<id>.mjs
-  browser/workspace-<id>.css
+  browser/entry-<fingerprint>.mjs
+  browser/workspace-<fingerprint>.css
   browser/chunks/...
   browser/media/...
 ```
 
+`server/index.mjs` 提供统一的 Fetch handler。`ManifestV1` 记录这次构建的应用信息、渲染器、浏览器入口、样式与资源文件，由应用启动时读取。构建检查客户端分包与样式依赖是否齐全，以及服务端文件是否与资源路由隔离。
+
+下面的路由相对注册的公开应用基址，例如 `https://apps.example.com/catalog/`。子应用在独立服务和进程内挂载时均通过自己的 handler 响应这些请求。
+
+| 应用路由 | 负责 |
+| --- | --- |
+| `GET _esmapp/fragment` | 根据应用身份、子路由和当前用户加载业务数据并返回 SSR 片段。 |
+| `GET _esmapp/assets/*` | 提供当前片段引用的 ESM、CSS、分包、字体与图片。 |
+| `api/*` | 应用自己实现的业务读写接口，可供浏览器 loader/action 使用。 |
+| 应用页面路由 | 模板可提供独立开发预览，在没有宿主的情况下验证页面、资源和读写。 |
+
+构建器为浏览器产物使用内容指纹，并保留模块与样式内部的相对路径关系。应用从同一次构建的内部清单为片段生成 ESM 和 CSS 地址。资源由全栈应用的路由提供响应，代理、CDN 或部署平台可以转发和缓存这些响应。
+
+### 3.3 请求、响应与激活
+
 ```ts
-type BuildRef = { appId: string; buildId: string }
 type ChildAddress = { pathname: string; search: string; hash: string }
 
-interface ManifestV1 {
-  protocolMajor: 1
-  build: BuildRef
-  serverEntry: string
-  clientEntry: string
-  styles: string[]
-  assets: string[]
-}
-```
-
-`serverEntry` 指向服务端目录。浏览器入口、样式、动态分包与媒体存在于资源清单中，路径属于 `browser/`。文件名、实际依赖和公开资源路径由同一次构建产出。发布工具验证文件存在、路径规范且浏览器入口无法引用服务端产物，并在全部产物可用后切活动指针。已公开的相同 `appId + buildId + path` 持续指向同一资源内容，旧构建保留到活跃实例和回滚窗口结束。
-
-### 3.3 服务端片段与浏览器激活
-
-```ts
-type JSONValue = null | boolean | number | string | JSONValue[] | { [key: string]: JSONValue }
-
-type Target = BuildRef & {
+interface Target {
+  appId: string
   instanceId: string
   generation: number
   requestId: number
   address: ChildAddress
 }
 
+interface FragmentRequestV1 {
+  protocolMajor: 1
+  target: Target
+}
+
+interface BrowserResources {
+  entry: string
+  styles: string[]
+  assetBase: string
+  apiBase: string
+}
+
 interface FragmentV1 {
   protocolMajor: 1
   target: Target
+  appVersion: string
   html: string
   snapshot: JSONValue
+  browser: BrowserResources
 }
 
-interface RenderInput {
-  target: Target
-  principal: Readonly<{ subjectId: string; claims: Record<string, JSONValue> }>
-  identifierPrefix: string
-  assetBase: string
-  signal: AbortSignal
-}
-
-type RenderOutcome =
-  | { kind: 'rendered'; html: string; snapshot: JSONValue }
-  | { kind: 'not-found' }
-  | { kind: 'redirect'; to: ChildAddress; replace: boolean }
-
-interface RendererV1 {
-  render(input: RenderInput): Promise<RenderOutcome>
-}
-
-interface ActivationContext {
-  target: Target
-  root: HTMLElement
-  overlayRoot?: HTMLElement
-  snapshot: JSONValue
-  identifierPrefix: string
-  signal: AbortSignal
-  location: Pick<NavigationPort, 'getSnapshot' | 'subscribe'>
-  navigate(to: ChildAddress, options?: { replace?: boolean }): void
-  href(to: ChildAddress): string
-  asset(path: string): string
-  request(path: string, options?: RequestInit): Promise<Response>
-  reportError(error: unknown): void
-}
-
-interface BrowserEntryV1 {
-  activate(context: ActivationContext): {
-    ready: Promise<void>
-    dispose(): void
-  }
+interface AppHandler {
+  fetch(request: Request): Response | Promise<Response>
 }
 ```
 
-- `RenderInput` 包含固定后的 `Target`、经服务端授权的请求上下文、实例 ID 前缀、公开资源基址及取消信号。React 配置以同一个 ID 前缀和相同首屏输入生成服务端树与浏览器首次渲染。服务端主体、密钥与请求对象留在服务端。片段信封由来源适配器封装或由远端返回，消费端按预期目标复核。 [React hydrateRoot 约束](https://react.dev/reference/react-dom/client/hydrateRoot)
-- `ActivationContext` 提供工作区节点、可选 `overlayRoot`、已验证的快照和目标、`signal`、`location.getSnapshot/subscribe`、`navigate`、`href`、`asset`、受控 `request` 和错误通知。初始化时同步返回清理句柄，稍后兑现 `ready`。激活失败、卸载或实例替换会先撤销提交权再执行幂等清理。
-- `ChildAddress` 是所属路由前缀内的规范路径。拒绝越界、外部地址、控制字符与编码分隔符等非法路径。保留查询重复键和次序。首次 HTTP 请求中的外层 hash 为空，激活后由浏览器同步。宿主在 `href` 中还原挂载前缀以支持复制和新标签页。
-- JSON 只公开浏览器业务数据。宿主通过安全的传输或序列化方式输出快照，避免把任意 JSON 拼进脚本文本。片段 HTML 权限来自可信扩展入册，业务文本仍须按输出上下文转义。片段中的浏览器启动由宿主管理，浏览器仅从已注册构建的清单加载 ESM 与样式。
-- 错误最小区分配置或协议错误、未授权、未找到、超时、资源失败和激活失败。重试读请求使用新的请求号。写操作失败与超时不会由运行时自动重放。
+- HTTP 片段请求把 `protocolMajor`、实例字段和 `pathname`、`search`、`hash` 作为查询参数发送。整个子查询串作为一个字段传输，原始重复键和顺序可往返。服务端直达时 hash 为空，激活后由浏览器同步。响应回显完整 `Target`。
+- `browser` 中的地址是相对注册应用基址的路径。示例为 `_esmapp/assets/catalog.73f.mjs`、`_esmapp/assets/` 和 `api/`。宿主校验路径与注册范围，解析到应用公开 URL。应用的公开基址包含路径前缀并以斜杠结尾。应用路由的重定向也需要遵循注册范围。
+- 服务端 renderer 使用受权的服务端上下文、目标路由、资源基址、实例 ID 前缀和请求取消信号。loader 可以直接访问业务模块。浏览器仅收到可序列化的业务快照，服务端主体、数据库连接与密钥留在应用服务端。
+- `activate(context)` 在已渲染容器内接管交互。上下文提供快照、位置、`navigate`、`href`、`asset`、`request`、弹层容器与取消信号。React 配置使用同一首屏数据与 ID 前缀。客户端 loader/action 通过 `request` 请求应用 API，应用按请求校验登录和操作权限。 [React hydrateRoot 约束](https://react.dev/reference/react-dom/client/hydrateRoot)
+- 应用报告渲染成功、未找到或规范子路由重定向。宿主区分未授权、协议不兼容、超时、资源失败和激活失败。读请求重试使用新的请求号，写入错误由业务界面处理。
 
-### 3.4 来源端口与宿主端口
+### 3.4 运行拓扑与服务端能力
 
-```ts
-type RenderResult =
-  | { kind: 'fragment'; fragment: FragmentV1 }
-  | Extract<RenderOutcome, { kind: 'not-found' | 'redirect' }>
-
-interface FragmentSource {
-  resolve(appId: string, signal: AbortSignal): Promise<ManifestV1>
-  render(pinned: ManifestV1, input: RenderInput): Promise<RenderResult>
-}
-
-interface NavigationPort {
-  getSnapshot(): ChildAddress
-  subscribe(listener: () => void): () => void
-  commit(target: ChildAddress, options: { replace: boolean }): void
-  href(target: ChildAddress): string
-}
-```
-
-`RenderResult` 包含 `{ kind: 'fragment'; fragment: FragmentV1 }` 或 `RenderOutcome` 中的未找到和重定向。发布解析与运行时校验相互独立。宿主确认来源受信、授权通过后解析活动发布并固定构建。**同一代实例的 SSR、浏览器激活与业务请求使用同一构建引用**。业务 API 若统一部署，必须在旧实例保留期内兼容它们使用的接口。显式重建、刷新或新挂载才重新解析活动发布。读失败重试按失败阶段复用固定构建或显式开始新一代，UI 和日志能区分。
-
-挂载计划由校验后的片段、实例 ID 前缀和清单解析出的浏览器资源 URL 组成。建议让资源 URL 带上应用与构建标识，例如 `/_esmapp/catalog/a17/browser/entry-73f.mjs`。同一构建的相对模块路径在映射后保持原目录关系。计划中只暴露浏览器需要的值，来源配置、授权上下文及服务器入口留在服务端。
-
-| 来源实现 | 运行方式 | 宿主要完成的工作 |
+| 运行方式 | 应用端 | 宿主端 |
 | --- | --- | --- |
-| 进程内归档 | 从可信安装目录或部署登记的归档加载服务端 ESM，在宿主进程生成片段 | 指定目录、活动发布与浏览器资源映射。入口授权和应用业务授权按请求执行 |
-| HTTP 片段服务 | 通过固定上游解析发布并请求指定构建的片段，远端子服务运行 SSR | 配置受信注册、超时和服务间身份。远端只能返回请求指定构建，消费端复核结果 |
+| 独立全栈服务 | 使用 `esmapp start` 或支持 Fetch 的运行环境启动应用。控制自己的业务模块、路由和公开资源。 | 注册应用公开基址及服务间身份，请求稳定的片段接口。 |
+| 进程内挂载 | 把构建生成的同一个 Fetch handler 挂到宿主服务的公开前缀。该 handler 同时响应片段、静态资源和业务 API。 | 配置公开基址和身份传递。片段请求可以在进程内调用，也可以经挂载的 HTTP 路由调用。 |
 
-两种来源共享片段契约。它们对宿主等价的条件是给定同一构建、地址、身份和输入数据时，产生等效的授权结果、片段与数据。超时、进程隔离、资源成本由部署决定，不能从接口等价推出。进程内 ESM 的卸载或回滚也不等于从 Node 模块缓存回收代码。频繁热切版采用进程轮换或独立执行单元，按压测结果决定。
+服务端业务模块可以负责查数据库、访问内部服务、权限校验、表单写入以及浏览器所需 API。模板实现显式的跨网络接口。服务端代码的职责与宿主框架解耦。跨源部署时需要配置应用的公开资源和 API 访问规则，同源入口可以统一转发到上述 handler。
 
-## 4. 从底层条件推导可挂载实例
+## 4. 从应用响应推导可挂载实例
 
-规则从左向右给出构造条件与结论。每条都附带至少一个反例作为验收。
-
-| 规则 | 已建立的前提 | 可以推出 | 删除前提后的反例 |
+| 规则 | 已建立的前提 | 可以推出 | 验收反例 |
 | --- | --- | --- | --- |
-| R1 发布可用 | 来源已注册，清单版本兼容，构建存在，所有入口与资源在允许范围内 | 宿主可以构造固定发布 `PinnedBuild` | 活动指针切换早于资源入库，浏览器加载分包 404 |
-| R2 片段可接纳 | R1，入口授权与业务授权通过，片段版本及完整 `Target` 匹配，载荷有效 | 宿主可以构造 `MountPlan`，资源地址由固定清单推导 | B 的渲染结果与 A 的浏览器入口组合，或旧请求进入新实例 |
-| R3 激活可开始 | R2，工作区节点由该计划生成，当前代次与请求号匹配，ESM 和必需样式已就绪 | 才调用 `activate`，将该实例进入激活中 | 慢请求在卸载或切路由后接管 DOM |
-| R4 激活可提交 | R3，`ready` 成功且实例仍当前，首帧输入与 SSR 等价 | 进入 `ready`。失败转到实例错误及重试 | 同版本仍可能因为随机数、时区或不同首屏数据导致 hydration 失败 |
-| R5 路由可回放 | 前缀映射在规范路径集合内双向一致，宿主拥有顶层历史，每次已接受地址更新只执行一次 | 深链、刷新、浏览器回放可映射到同一子地址 | 子路由与宿主各写一次历史，用户需要按两次后退 |
-| R6 发布可回滚 | R1 与版本不可变，活动指针可切回，保留 A/B 资源与业务接口兼容 | 新代次运行新指针，已有代次继续消费固定构建 | 旧资源被回收或数据库变更破坏旧接口，指针已回滚而应用仍失败 |
-| R7 宿主可替换 | R1–R5，适配器实现相同来源授权约束、URL 映射和容器所有权 | 相同归档可在多个已验收宿主消费 | 宿主重渲染覆盖子应用根，或使用私有路由 API 才能同步 |
+| R1 应用来源可信 | 来源已注册，入口授权通过，目标归属于该应用 | 可请求这个应用的稳定片段入口 | 未注册来源或其他应用的片段被接纳 |
+| R2 片段可接纳 | R1，协议兼容，完整 `Target` 匹配，资源与 API 路径在应用基址内 | 得到 `MountPlan`，使用本次响应的资源引用 | 延迟响应接管错误实例，或资源路径越过应用前缀 |
+| R3 激活可开始 | R2，工作区节点与计划一致，当前代次和请求仍有效，所需 ESM 与 CSS 可用 | 可调用 `activate` | 导航或卸载之后的慢请求仍接管容器 |
+| R4 激活可提交 | R3，`ready` 成功且实例仍当前，首帧输入与 SSR 等价 | 进入 `ready`，失配和失败走错误与重试 | 业务首屏包含不确定值，React 重建节点 |
+| R5 路由可回放 | 宿主路径与子路由双向映射，宿主持有历史提交权 | 深链、刷新、浏览器回放映射到同一子地址 | 两边都写入历史，用户需要按两次后退 |
+| R6 版本信息独立 | 相同入口返回不同应用版本，片段与资源引用各自齐全 | 显示或记录返回版本，照常使用对应响应 | 宿主缓存旧版本号后拒绝新部署 |
+| R7 应用自给资源 | 应用 handler 同时提供片段、资源和业务接口 | 启动应用即可端到端验证闭环 | 只有宿主补建静态目录后页面才可用 |
 
-`PinnedBuild` 和 `MountPlan` 是经过检查的内部值，构造入口由运行时集中管理。类型品牌可以防止业务误传，运行时校验仍负责来自响应、磁盘和浏览器的实际数据。R4 的首帧等价是浏览器验收义务。结构模型只验证 R1、R2、代次提交、路由映射样例和发布固定的有限不变量。
+片段与资源的一致性来自应用在一次响应中使用同一套产物。部署平台如果要支持旧页面持续工作，应保留这些页面还可能请求的指纹资源，并保证业务 API 的兼容性。资源缺失时宿主提示重试，重新请求当前应用响应。部署切回之前的服务后，宿主沿原入口消费当前返回的版本和资源。
 
 ### 4.1 一次完整消费
 
-1. 宿主解析 URL 和菜单归属，校验入口权限，使用唯一实例标识和新代次创建挂载请求。
-2. 来源解析活动 Manifest，宿主校验并固定构建。SSR 入口读取业务数据，以该构建生成 HTML 和快照。
-3. 宿主按 R2 构造挂载计划，返回 Admin 外壳、片段、快照和可信资源引用。宿主保证子根的节点所有权交给扩展。
-4. 浏览器按 R3 加载样式和 ESM，用已有 DOM 激活。按 R4 提交实例就绪。任一失败只替换工作区，保留 Admin 导航。
-5. 业务发出导航意图。宿主校验后通过自身路由提交一次历史。扩展按宿主最新地址驱动内存路由。旧 loader 与激活结果可取消且无法覆盖当前状态。
-6. 业务写入经受控 API。离开时先失效当前代次，再清理根、请求、路由订阅、弹层以及扩展自己登记的副作用。晚到的就绪回调无需接管新节点。
+1. 宿主根据 Admin 路由选中注册应用，并校验访问。它生成子路由和挂载请求代次，请求应用的 fragment endpoint。
+2. 子应用验证身份和业务权限，执行服务端 loader，并返回 HTML、快照、应用版本和浏览器资源引用。
+3. 宿主校验目标与地址范围，再把片段组合到 Admin HTML。浏览器向子应用资源路由加载 ESM 与样式，完成容器级 hydration。
+4. 用户在工作区导航或保存。子应用通过宿主提交顶层 URL，由应用的 loader/action 和 API 处理数据交互。
+5. 离开时取消未完成请求，卸载实例、弹层与订阅。宿主导航在应用失败时继续可用。
 
 ### 4.2 首版路由配置
 
@@ -240,26 +191,23 @@ TanStack Router 与 Start 位于不同层。Router 可单独运行，也能注�
 
 ## 6. 包边界与业务接入
 
-从业务源码到归档安装的操作顺序与当前交付状态见[开发者接入流程](ssr-extension-quickstart.md)。
+从编写全栈子应用到宿主接入的步骤见[开发者接入流程](ssr-extension-quickstart.md)。
 
-契约类型已经放在独立的 `@norejs/esmapp-contract` workspace。下表中的运行时和构建工具是拟定发行出口。
+| 出口 | 负责范围 |
+| --- | --- |
+| `@norejs/esmapp-contract` | 应用处理器、片段请求与响应、激活和宿主导航类型。本仓库已有类型预览。 |
+| `@norejs/esmapp/app` | 拟定应用端适配器，把渲染器、资源路由和业务路由组合成 Fetch handler。 |
+| `@norejs/esmapp/server` | 拟定宿主端适配器，负责注册、授权、请求片段和生成挂载计划。 |
+| `@norejs/esmapp/client`、`@norejs/esmapp/react` | 拟定浏览器激活运行时与 React 宿主适配器。 |
+| `@norejs/esmapp-build` | 拟定构建器、Vite 插件、产物检查和 `esmapp` CLI。 |
 
-| 拟定出口 | 负责范围 | 依赖约束 |
-| --- | --- | --- |
-| `@norejs/esmapp-contract` | Manifest、片段、构建引用、渲染与激活类型 | 可单独安装，无 React、Next 或 Vite 依赖。运行时校验后续实现 |
-| `@norejs/esmapp/server` | 注册表、授权端口、发布固定、本地和 HTTP 来源、挂载计划、资产入口 | 依赖契约。使用独立入口划分 Node 归档加载与通用 Fetch 逻辑 |
-| `@norejs/esmapp/client` | ESM/CSS 装载、状态机、取消、重试、卸载和浏览器端口 | 依赖契约，不导入服务端或 Next |
-| `@norejs/esmapp/react` | 宿主组件、状态订阅、稳定根与容器所有权 | 依赖消费端和 React。React Router 属于子应用模板的作者态适配 |
-| `@norejs/esmapp-build` | 构建器、Vite 插件、归档校验与 `esmapp` 命令 | 可单独安装为开发依赖，不进入宿主浏览器包 |
-| 仓库模板与适配示例 | React Router 工作区模板，Node 与 Next.js 的接入示例 | 引用公开出口，先以可运行消费者形态发布 |
-
-`@norejs/esmapp-build` 将通过 npm 的 `bin` 入口提供 `esmapp` 命令。子应用配置文件为 `esmapp.config.ts`。`esmapp init` 生成模板，`esmapp build` 构建归档，`esmapp check` 检查归档。CLI 与 Vite 插件共享 `buildExtension(config)`，单次任务输出一份归档。插件只复用已明确传入并通过归档测试的配置。应用原本用于完整页面、字体和框架文档的插件可能需要适配，兼容性通过产物检查确定。
+`esmapp init` 生成全栈模板，`esmapp dev` 启动开发服务，`esmapp build` 编译应用，`esmapp check` 检查构建产物，`esmapp start` 运行构建得到的应用服务。配置文件为 `esmapp.config.ts`。CLI 和插件共享构建器。
 
 ### 6.1 子应用开发者
 
 ```ts
 // esmapp.config.ts · 拟定接口
-export default defineExtension({
+export default defineApp({
   appId: 'catalog',
   serverEntry: './src/entry.server.tsx',
   clientEntry: './src/entry.client.tsx',
@@ -267,63 +215,49 @@ export default defineExtension({
 })
 ```
 
-模板生成两个薄入口，把同一工作区连接到服务端渲染和浏览器激活。业务方维护 React 路由、视图、loader、action 和样式，继续实现数据读取、用户验证和写入权限。构建出符合契约的归档后交宿主注册，也可以把同一归档随子服务部署。是否继续作为独立完整网站运行由应用自行选择。
+模板提供薄入口和 React 路由示例。开发者编写页面、loader、action、服务端数据模块与 API。应用启动后同时可请求 SSR 片段、浏览器资源和业务接口。服务端模块可以调用数据库或内部系统，应用向浏览器返回最小业务数据。
 
 ### 6.2 宿主集成者
 
 ```tsx
-// 服务端 · 安装受信归档后注册一次
+// 服务端 · 注册已运行的可信应用
 const catalog = registry.register({
   appId: 'catalog',
   base: '/catalog',
-  source: localArchive({ directory: installedCatalogDirectory }),
+  appBase: 'https://apps.example.com/catalog/',
   authorize: authorizeCatalogAccess,
 })
 
-// 每次进入菜单或访问深链时生成挂载计划
 const plan = await fragments.prepare({ app: catalog, request })
 
-// React 宿主组件由适配器提供，使用自己的导航实现
 <FragmentMount plan={plan} navigation={catalogNavigation} />
 ```
 
-Node 参考宿主用 Fetch 请求、服务器模板和浏览器端口运行此流程。Next.js 适配示例通过公开路由与服务端渲染接口绑定同一计划。跨服务端组件与客户端组件边界时只传可序列化的计划和路由配置，导航端口在客户端创建。宿主在渲染扩展根的 HTML 后，把子节点生命周期交给该实例。Next 专属的路由提交只在适配层发生。宿主现有菜单、主题和用户会话继续由业务管理。 [Next.js App Router 导航接口](https://nextjs.org/docs/app/api-reference/functions/use-router)
+`base` 是宿主菜单与浏览器路径，`appBase` 是应用自己暴露的公开服务基址。Node 宿主可通过服务器模板与浏览器端口消费计划。Next.js 适配通过公开路由和服务端渲染接口绑定同一计划。跨服务端和客户端组件边界传递可序列化的计划与路由配置，客户端创建导航端口。 [Next.js App Router 导航接口](https://nextjs.org/docs/app/api-reference/functions/use-router)
 
 ## 7. 之前遇到的问题如何落回契约
 
-| 问题 | 契约如何处理 | 必须验收 |
+| 问题 | 应用与宿主如何协作 | 必须验收 |
 | --- | --- | --- |
-| 整页弹层、内部滚动、高度 | 同文档工作区按宿主布局撑开，`overlayRoot` 由宿主选择。透明主题变量和样式作用域随实例设置 | Dialog/Select/Drawer、焦点回归、宿主滚动锁、删除实例后的清理 |
-| 原生标签、CSS、懒加载、相对 API | 模块及外部 CSS 的相对依赖随归档路径保留。原生 DOM 按宿主文档解析，业务链接使用 `href`，动态资产使用 `asset`，接口走 `request` | 深链处的 URL、图片、字体、lazy chunk、登录后读写、跳出应用的外链 |
-| CSS 与 JS 隔离 | CSS 作用域和 React 实例负责整合与清理。React 适配器可使用 `@scope` 配置。共享浏览器与服务器权限是可信扩展的前提 | 宿主和子应用双向样式兼容、多个实例、动态样式，以及谁可以注册扩展 |
-| 稳定 URL、身份、独立发布 | 稳定菜单与注册入口，显式授权，构建固定，保留旧静态资源与兼容业务接口 | A/B/A、活动实例继续运行、未授权直接请求、失败后重试、独立宿主持续可用 |
-| 运行期兼容性与性能 | 标准容器接口和副作用清理。命令式沙箱实验独立维护。通过本地错误与超时区分故障 | SSR TTFB、首屏可见时间、可交互时间、进程资源、循环挂载和旧构建保留容量 |
+| 整页弹层、内部滚动、高度 | 同文档工作区按宿主布局撑开，`overlayRoot` 由宿主选择 | Dialog/Select/Drawer、焦点回归、宿主滚动锁和卸载清理 |
+| 图片、字体、懒加载、相对 API | 应用提供资源和 API 基址。DOM 仍按宿主文档解析，业务链接用 `href`，动态资源用 `asset`，API 用 `request` | 深链处的路径、资源分包、SSR 首屏图片、浏览器 API 读写 |
+| CSS 与 JS 集成 | 应用生成 CSS 作用域，宿主创建独立容器。浏览器 ESM 共享宿主页权限 | 独立工作区与弹层的双向样式兼容、多个实例、卸载 |
+| 版本与发布 | 应用响应携带 `appVersion` 和对应的资源引用。部署负责切版、回滚和保留策略 | 同一宿主入口先后消费各部署，观测版本及资源是否匹配 |
+| 故障与性能 | 应用负责服务端超时与业务错误。宿主负责挂载状态、展示和重试 | 资源或片段失败时的组件恢复，TTFB 与可交互时间 |
 
-主要失败反例是首屏构建正确但页面首帧含不确定值，或长任务在共享 SSR 进程内阻塞宿主。前者通过确定性渲染、同一构建与快照加 Chromium/WebKit 验收处理。后者需要实际压测，必要时使用独立执行单元。隔离、容器集成和首屏预算是 SSR 扩展的准入条件。已注册扩展的加载故障由本方案的实例错误界面与重试处理。
+## 8. 分步验收
 
-## 8. 按视角做反证，并分阶段建立证据
-
-| 视角 | 需要能完成的任务 | 足以推翻当前结论的反例 | 所需证据 |
-| --- | --- | --- | --- |
-| 框架维护者 | 只从契约推导可挂载计划，替换来源、渲染器和宿主适配 | 用同一归档换第二个宿主时必须修改归档或协议 | 契约校验、依赖图检查、有限模型、独立消费者打包测试 |
-| 子应用开发者 | 从模板写列表、详情、保存和弹窗，构建出唯一合格归档 | 业务代码需要处理宿主 history、选择框架私有 API，或在 DOM 中靠全局补丁解析路径 | 模板样例、构建/归档检查、数据与样式测试 |
-| 主应用集成者 | 用注册与公开端口挂载，保留侧栏、会话与导航 | 深链只能在 Next.js 中工作，或切菜单时子应用覆盖宿主历史 | 同一归档在 Node 与 Next 跑同一组深链、刷新、历史、授权、重试和回滚 |
-| Agent | 读取契约和模板，产出业务代码、归档、注册及测试证据 | 测试仅检查文件存在，缺少哪个宿主能消费、写入是否成功、哪个版本已运行的证据 | 第二个扩展由同一模板独立生成，自动运行契约检查和宿主验收 |
-| 运维与发布 | 固定宿主构建替换 A/B/A，诊断故障并保持老实例可用 | B 发布导致运行中的 A 加载不到分包，或 API 写入在超时后被重放 | 固定宿主测试、首屏与资源故障注入、权限、旧资源和接口保留 |
-
-按下列顺序解锁实现，前置条件通过后再扩展支持矩阵。
-
-1. **契约层**。用确定性样例覆盖 ID、路由、构建、片段信封、生命周期与反例。先通过随附的有限模型，再把这些约束落到运行时校验。
-2. **最小垂直闭环**。无路由库的 React 扩展归档 → Node 宿主 → 关闭 JS 可见 SSR → ESM 激活 → 卸载。这个闭环验证契约独立于 Next 和 React Router。
-3. **可用的业务模板**。引入 React Router Data Mode，商品列表、详情、库存写入和弹层。确认单一顶层历史、单次 loader、深链、query/hash 和资源路径。
-4. **替换而不重构**。把原归档交给 Next 宿主，再把同一归档放入 HTTP 片段服务。跑共同用例，确认差异落在规定端口。
-5. **交付门槛**。真实浏览器、真实业务授权、故障注入、A/B/A 与运行期资源验证，最后用第二个扩展复测 Agent 指引和 CLI。
+1. **契约校验**。覆盖协议、应用身份、目标地址、资源范围和过期响应。不同 `appVersion` 的有效响应都能从同一稳定入口接纳。
+2. **独立全栈闭环**。由模板生成应用并启动。只运行该应用即可请求 SSR 片段、拉取 ESM/CSS 及分包、读取和写入业务数据。
+3. **双宿主消费**。让 Node 与 Next.js 消费同一个正在运行的应用。比较 SSR 首屏、持久路由、焦点、授权、单次取数和卸载清理。
+4. **部署联验**。在部署侧切换两个应用构建，并保护之前仍在使用的资源和接口。宿主配置保持固定，读取响应中的版本并加载相应资源。不引入框架发布 API。
+5. **复用验证**。用同一模板生成第二个全栈应用，检查编写服务端逻辑、启动服务、注册宿主和端到端验收能否复用。
 
 ## 9. 当前证据与复现
 
-- 早期 `weftline` 原型已经实现 SSR、ESM 激活、样式作用域和独立片段服务。干净重建后，React Router 商品入口在 Chromium 和 WebKit 复跑了无 JS 深链、单次 loader、保存及前进后退。另一个 Catalog 入口在同一宿主完成 A → B → A。当前新契约与旧接口存在差异，原型结果只作为可行性证据。 [复跑记录](ssr-extension-quickstart.md#当前闭环到哪里)
-- 当前新增的可执行模型验证注册、授权、版本、实例与请求标识、地址、资源清单以及过期结果的有限状态条件。可用它复现拒绝错误挂载的反例。 [模型源文件](../packages/contract/ssr-extension-model.test.mjs)
-- Node 与 Next 独立宿主消费同一归档、进程内来源、包出口和模板是本方案的计划内容。验收通过后再更新支持范围。
+- 早期 `weftline` 子服务已经通过独立 HTTP 路由提供 SSR 片段、浏览器资源和商品保存接口。React Router 商品入口在 Chromium 与 WebKit 复跑了无 JS 深链、单次 loader、保存及前进后退。旧原型另有一套切版脚本，用于历史可行性验证。 [复跑记录](ssr-extension-quickstart.md#当前闭环到哪里)
+- 当前仓库的契约模型验证可信注册、协议、资源范围、请求目标以及过期响应。它也检查同一入口返回不同版本时，宿主保留每次响应各自的资源引用。 [模型源文件](../packages/contract/ssr-extension-model.test.mjs)
+- 新的应用 handler、构建 CLI 和宿主运行时仍处于规范阶段。独立应用和双宿主的端到端流程以实现后的验收为准。
 
 ```sh
 npm run test:contract

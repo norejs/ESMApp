@@ -6,11 +6,6 @@ export type JSONValue =
   | JSONValue[]
   | { [key: string]: JSONValue }
 
-export interface BuildRef {
-  appId: string
-  buildId: string
-}
-
 export interface ChildAddress {
   pathname: string
   search: string
@@ -19,25 +14,41 @@ export interface ChildAddress {
 
 export interface ManifestV1 {
   protocolMajor: 1
-  build: BuildRef
+  appId: string
+  appVersion: string
   serverEntry: string
   clientEntry: string
   styles: string[]
   assets: string[]
 }
 
-export interface Target extends BuildRef {
+export interface Target {
+  appId: string
   instanceId: string
   generation: number
   requestId: number
   address: ChildAddress
 }
 
+export interface FragmentRequestV1 {
+  protocolMajor: 1
+  target: Target
+}
+
+export interface BrowserResources {
+  entry: string
+  styles: string[]
+  assetBase: string
+  apiBase: string
+}
+
 export interface FragmentV1 {
   protocolMajor: 1
   target: Target
+  appVersion: string
   html: string
   snapshot: JSONValue
+  browser: BrowserResources
 }
 
 export interface RenderInput {
@@ -83,9 +94,8 @@ export type RenderResult =
   | { kind: 'fragment'; fragment: FragmentV1 }
   | Extract<RenderOutcome, { kind: 'not-found' | 'redirect' }>
 
-export interface FragmentSource {
-  resolve(appId: string, signal: AbortSignal): Promise<ManifestV1>
-  render(pinned: ManifestV1, input: RenderInput): Promise<RenderResult>
+export interface AppHandler {
+  fetch(request: Request): Response | Promise<Response>
 }
 
 export interface NavigationPort {

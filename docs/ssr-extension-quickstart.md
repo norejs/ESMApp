@@ -1,76 +1,62 @@
 # ESMApp 开发者接入流程
 
-ESMApp 子应用交付包含 SSR 渲染器和浏览器 ESM 的归档。宿主通过扩展契约注册、渲染和激活它。首版模板采用 **React Router 7 Data Mode + Vite**。
+ESMApp 子应用是一套可独立启动的全栈应用。它提供 SSR 片段、浏览器 ESM 与样式，以及自己的业务 API。宿主注册应用入口，通过扩展契约组合首屏、激活应用并同步路由。首版模板采用 **React Router 7 Data Mode + Vite**。
 
-本文包含当前证据及拟定的开发体验。`esmapp` CLI 由 `@norejs/esmapp-build` 提供，宿主接入 `@norejs/esmapp`，契约类型来自 `@norejs/esmapp-contract`。目前契约包已有本地预览，构建工具和宿主运行时仍处于[技术规范](ssr-extension-spec.md)阶段。下面的「目标用法」展示正式交付后的命令。
+`esmapp` CLI 由 `@norejs/esmapp-build` 提供。子应用服务与宿主适配器属于 `@norejs/esmapp`，契约类型来自 `@norejs/esmapp-contract`。当前契约包已有本地预览，下面的命令展示运行时和 CLI 交付后的目标用法。 [技术规范](ssr-extension-spec.md)
 
-## 当前闭环到哪里
-
-| 环节 | 当前可以验证什么 | 独立消费者还缺什么 |
-| --- | --- | --- |
-| 业务源码到归档 | 早期原型能从同一工作区构建 SSR 渲染器、ESM、CSS 与发布清单 | 当前规范的构建器、模板、CLI 与可独立安装的归档 |
-| SSR 到浏览器激活 | Node HTTP 定向实验通过关闭 JS 直达、双容器原位激活、业务路由、保存与卸载。早期 Next 样例通过 HTTP 片段来源串联这些环节 | 按当前 Manifest 与 Fragment 契约生成和校验挂载计划 |
-| 宿主消费 | 早期案例有 Next.js 宿主适配器，当前 Node 实验使用自己的测试宿主 | 同一个归档在独立 Node 和 Next.js 宿主中通过同一批验收，支持进程内归档来源 |
-| 业务请求与发布 | 早期样例有受控 API、固定资源地址与 A/B/A 脚本 | 归档依赖安装、客户会话与业务 API 绑定、发行包收口、实际回滚与故障恢复 |
-
-SSR 扩展的技术链路已由原型贯通。扩展方案的产品闭环要求独立仓库的开发者用正式出口完成 `init → build → check → 注册 → 使用 → 切版/回滚`。扩展的发布状态和验收结果以本方案记录为准。
-
-本轮在隔离目录重新安装了早期原型的依赖，并重新构建两个 Next.js 应用。React Router 商品入口 `/router-catalog` 在 Chromium 和 WebKit 通过关闭 JS 直达首屏、详情进入库存的单次 loader、保存后刷新回读及前进后退。同一宿主里的 Catalog 片段入口 `/apps/catalog` 在 Chromium 通过固定宿主构建的 A → B → A 切版。测试会话使用本地商家账号，未登录的片段读取返回 403。
-
-## 子应用开发者的目标用法
-
-### 1. 创建商品扩展
+## 1. 创建并独立运行子应用
 
 ```sh
 npm exec --package=@norejs/esmapp-build -- esmapp init catalog
 cd catalog
 npm install
+npm exec -- esmapp dev
 ```
 
-模板生成 React Router Data Mode 示例和两端入口。业务开发者通常只编辑路由模块、视图、数据函数和样式。
+模板生成 React 路由、SSR 与浏览器入口及应用配置。业务开发者可以在同一个项目里维护页面和服务端逻辑。
 
 ```text
 catalog/
   esmapp.config.ts
   src/
     routes.tsx
-    data.server.ts
-    workspace.css
-    entry.server.tsx
     entry.client.tsx
+    entry.server.tsx
+    server/
+      products.ts
+      api.ts
+    workspace.css
 ```
 
-`esmapp.config.ts` 声明应用 ID 与入口。模板的 `entry.server.tsx` 读取当前子地址、加载业务数据、输出 HTML 与快照。`entry.client.tsx` 使用相同路由及快照创建内存路由，在宿主提供的容器里激活组件。
+商品详情 loader 可以在 SSR 时直接调用 `server/products.ts` 读取数据。库存保存由应用的 API 处理，服务端校验用户身份、商品归属和写入权限。进入浏览器后，后续 loader/action 通过 `request()` 调用同一个应用的业务接口。数据库连接、服务端密钥和敏感上下文留在子应用服务端。
 
-### 2. 编写路由、取数和保存
+应用服务提供三类地址。以应用基址 `http://localhost:4301/` 为例：
 
-商品扩展定义 `/` 商品列表、`/items/:id` 商品详情和 `/items/:id/inventory` 库存编辑。React Router 提供 loader、action、表单与导航状态。模板把 SSR 取数接到服务端业务函数，把浏览器后续取数和 action 接到受控业务 API：
+| 地址 | 作用 |
+| --- | --- |
+| `/_esmapp/fragment` | 接收宿主传入的子路由，返回 SSR HTML、首屏快照和浏览器入口。 |
+| `/_esmapp/assets/*` | 提供浏览器 ESM、CSS、分包、字体与图片。 |
+| `/api/*` | 提供商品查询、库存保存等应用自己定义的业务路由。 |
 
-- 列表和详情加载用 loader。初次进入时，服务端 loader 结果进入 JSON 快照。浏览器激活直接使用该快照。
-- 表单保存用 action。业务接口校验当前用户、目标商品和写入权限。更新完成后重验证必要的页面数据。
-- 站内链接用模板提供的 `ExtensionLink` 或 `navigate/href`。宿主将 `/items/42` 映射为 `/catalog/items/42` 并管理顶层历史。
-- 业务动态返回的媒体路径用 `asset()` 解析。构建期引用进入资源清单。Dialog 和 Select 使用宿主提供的 `overlayRoot`。
+模板的开发预览可通过同一应用服务验证页面、资源请求和读写。
 
-### 3. 生成并检查交付归档
+## 2. 构建并启动应用
 
 ```sh
 npm exec -- esmapp build
-npm exec -- esmapp check dist/extension
+npm exec -- esmapp check dist/app
+npm exec -- esmapp start
 ```
 
-构建输出 Manifest、服务端 renderer、浏览器入口、CSS、分包与媒体资源。构建检查确认入口和清单有效、浏览器产物只使用公开文件，运行测试另验首屏和交互。已使用 Vite 的团队也可以通过调用同一构建器的插件生成归档。
+构建输出应用 handler、渲染器、浏览器 ESM、CSS、分包与内部清单。检查验证文件齐全、服务端文件和公开资源分开。应用启动后由自己的路由提供这些资源。开发者可以将同一个 Fetch handler 接入支持 Fetch 的服务环境，在独立应用服务或宿主进程内运行。
 
-归档交给宿主安装。需要独立进程时，把同一归档随片段服务部署。两种方式使用相同的构建引用和浏览器激活契约。
-
-## 主应用开发者的目标用法
-
-宿主负责菜单、会话、入口授权和导航。一次注册关联应用 ID、路径前缀、归档来源与访问规则。下面是规范中的接口示意。
+## 3. 主应用注册公开入口
 
 ```tsx
 const catalog = registry.register({
   appId: 'catalog',
   base: '/catalog',
-  source: localArchive({ directory: installedCatalogDirectory }),
+  appBase: 'https://apps.example.com/catalog/',
   authorize: authorizeCatalogAccess,
 })
 
@@ -79,36 +65,22 @@ const plan = await fragments.prepare({ app: catalog, request })
 <FragmentMount plan={plan} navigation={catalogNavigation} />
 ```
 
-Node HTTP 宿主可以通过服务端模板和浏览器启动器消费挂载计划。Next.js 宿主在服务端渲染同一计划的数据部分，客户端适配器将浏览器导航绑定到工作区。进入深链时，两种宿主都在服务器准备首屏，浏览器随后从清单加载对应 ESM。这项跨宿主能力必须用同一个归档验收。
+`base` 是主应用菜单与路由前缀。用户访问 `/catalog/items/42` 时，宿主向应用请求子路由 `/items/42` 的片段。应用返回浏览器 ESM、CSS 和 API 的相对地址，宿主按 `appBase` 解析。Node 或 Next.js 宿主使用同一份应用响应。
 
-发布时，先把新归档和静态资源安装齐全，再切换活动构建。新挂载和刷新使用当前构建，正在运行的实例继续使用所固定的构建。回滚切回旧构建，保留相应的资源及兼容的业务入口。
+- 工作区站内链接通过 `navigate/href` 交给宿主更新顶层地址。
+- 应用媒体通过 `asset()` 拿到自己的资源地址。
+- 浏览器 loader/action 通过 `request()` 调用自己的 API，宿主仅负责约定的传输与身份接入。
 
-## 实现前要钉住的两条边
+## 4. 版本号与部署
 
-1. **安装后怎样执行服务端 renderer。** 明确归档自带依赖和需要安装的运行时依赖，统一版本和查找边界。验收时把归档安装到仓库外，验证缺依赖或版本不兼容时如何诊断。
-2. **浏览器请求怎样落到业务。** 把 `request()` 连到明确的受控业务入口。进程内和 HTTP 来源都需要给出按构建绑定的路由与授权方式，确保激活后的 loader、action 和已有实例走兼容的读写接口。
+应用从 `package.json` 的 `version` 或构建配置读取版本号，在片段中返回 `appVersion`。主应用可显示和记录这个值。协议兼容性由 `protocolMajor` 判断。
 
-首个交付验收从空白子应用开始，在两个宿主里打开同一份商品归档，走通深链、无 JS 首屏、激活、保存、卸载、故障重试和 A → B → A，最后再用该模板生成第二个扩展检验复用性。
+部署平台选择承接请求的应用版本，执行发布、流量切换与回滚。宿主配置中的 `appBase` 保持稳定，按当前片段里的资源地址消费。部署需要维持旧页面时，由应用和部署共同保留旧页面可能请求的资源，并维持 API 兼容。开发阶段和生产阶段均通过应用路由访问资源与业务接口。
 
-## 今天可以运行什么
+## 当前验证进展
 
-在当前仓库执行[React Router 浏览器对照实验](../experiments/router-comparison/README.md)，可以看到 SSR、激活、导航和保存的核心行为。早期 `weftline` 工作区提供两个 Next.js 进程的 HTTP 片段样例。在该工作区安装依赖并构建。
+- 仓库中的[路由与浏览器对照实验](../experiments/router-comparison/README.md)通过了 React Router 的关闭 JS 首屏、双容器激活、路由、保存和卸载验证。
+- 早期 `weftline` 的独立 Catalog 服务已同时提供 SSR 片段、资源和业务 API。隔离重建两个 Next.js 应用后，`/router-catalog` 在 Chromium 与 WebKit 通过无 JS 深链、单次 loader、保存刷新和前进后退。旧原型的 `/apps/catalog` 在 Chromium 通过 A → B → A 切版。这是历史原型的测试记录。
+- 下一轮的最小验收只启动一个 ESMApp 商品应用，通过同一基址读片段、加载 ESM/CSS 和分包、调用读写 API。随后接入 Node 与 Next.js 两种宿主，确认两者都消费同一个服务入口。
 
-```sh
-npm ci
-npm run build:example
-```
-
-在第一个终端启动 Catalog 子服务。
-
-```sh
-npm run example:catalog
-```
-
-在另一个终端启动宿主。
-
-```sh
-npm run example:host
-```
-
-进入 `http://127.0.0.1:4300`，选择测试商家角色，然后打开 `/router-catalog`。这条链路使用早期原型的接口，服务端渲染在 Catalog 服务中完成。测试账号用于本地验证。当前方案中的本地归档来源和 npm 接口另行交付。 [原型与证据](ssr-esm-extension-report.html#evidence)
+早期原型可在 `weftline` 工作区执行 `npm ci`、`npm run build:example`。随后在两个终端分别运行 `npm run example:catalog` 与 `npm run example:host`，打开 `http://127.0.0.1:4300/router-catalog`。测试账号用于本地验证，当前契约仍按[技术规范](ssr-extension-spec.md)实现。
