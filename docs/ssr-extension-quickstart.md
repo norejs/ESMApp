@@ -2,7 +2,18 @@
 
 示例业务是商品目录。子应用使用 React Router 7，有列表、详情、库存表单和一个按需加载的弹层内容。同一个构建可以独立运行，也可以由 Node 或 Next.js 宿主消费。需要 Node.js 22.12 或更高版本。
 
-## 1. 安装本地包并创建应用
+## 1. 用 npm 创建应用
+
+```sh
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.0 -- esmapp init catalog
+cd catalog
+npm install
+npm run dev
+```
+
+打开 `http://127.0.0.1:4173/products/1`。模板默认使用演示身份与应用进程内存数据。`esmapp dev` 每次启动执行构建并预览，修改代码后重启即可。
+
+### 使用 tarball
 
 从 [GitHub Releases](https://github.com/norejs/ESMApp/releases) 下载三个同版 npm 安装包，或在 ESMApp 仓库中自行生成。打包命令将三个 tarball 安装到仓库之外，再用实际安装到消费者项目的 CLI 和运行时跑浏览器测试。
 
@@ -27,8 +38,6 @@ npm install \
   "$ESMAPP_TGZ/norejs-esmapp-build-0.1.0-beta.0.tgz"
 npm run dev
 ```
-
-打开 `http://127.0.0.1:4173/products/1`。模板默认使用演示身份与应用进程内存数据。此模式用于本地开发。`esmapp dev` 每次启动执行构建并预览，修改代码后重启即可。
 
 ## 2. 编写全栈应用
 
