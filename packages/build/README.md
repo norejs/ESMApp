@@ -13,4 +13,4 @@ npm start
 
 Run `npm run dev` for a local build and preview. Deploy `dist/app` with the project's runtime dependencies, then run `node dist/app/server/start.mjs`. The CLI is a development dependency of the generated application.
 
-[Source and tarball installation](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-quickstart.md) · [Application contract](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-spec.md)
+[npm quickstart](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-quickstart.md) · [Application contract](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-spec.md)

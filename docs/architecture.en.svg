@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 390" role="img" aria-labelledby="esmapp-title esmapp-desc" font-family="system-ui,sans-serif">
+<title id="esmapp-title">ESMApp architecture</title><desc id="esmapp-desc">The application returns a fragment, the host composes the page, and the browser activates the existing workspace.</desc>
+<defs><marker id="esmapp-tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="m1 1 6 3-6 3" fill="none" stroke="#096758" stroke-width="1.5"/></marker></defs>
+<rect width="1040" height="390" rx="19" fill="#f3f7f5"/>
+<text x="30" y="47" font-size="29" font-weight="700" fill="#152a29">ESMApp architecture</text>
+<rect x="30" y="77" width="298" height="227" rx="15" fill="#fff" stroke="#a8bdb6"/>
+<path d="M31 110V92a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18Z" fill="#096758"/>
+<text x="47" y="102" font-size="15" font-weight="700" fill="#fff">Application service</text>
+<text x="47" y="142" font-size="16" font-weight="700" fill="#152a29">Application Fetch handler</text><text x="47" y="162" font-size="14" fill="#3f5654">Business authorization, SSR, assets, API</text><text x="47" y="194" font-size="16" font-weight="700" fill="#152a29">React Router Data Mode</text><text x="47" y="214" font-size="14" fill="#3f5654">Server loader, HTML and data snapshot</text><text x="47" y="246" font-size="16" font-weight="700" fill="#152a29">Deployable application</text><text x="47" y="266" font-size="14" fill="#3f5654">Standalone or mounted in a host process</text><rect x="371" y="77" width="298" height="227" rx="15" fill="#fff" stroke="#a8bdb6"/>
+<path d="M372 110V92a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18Z" fill="#096758"/>
+<text x="388" y="102" font-size="15" font-weight="700" fill="#fff">Host server</text>
+<text x="388" y="142" font-size="16" font-weight="700" fill="#152a29">Registration and entry access</text><text x="388" y="162" font-size="14" fill="#3f5654">Stable appBase and host path prefix</text><text x="388" y="194" font-size="16" font-weight="700" fill="#152a29">prepareFragment</text><text x="388" y="214" font-size="14" fill="#3f5654">Check target, protocol and URLs</text><text x="388" y="246" font-size="16" font-weight="700" fill="#152a29">Page composition</text><text x="388" y="266" font-size="14" fill="#3f5654">Render the shell and workspace HTML</text><rect x="712" y="77" width="298" height="227" rx="15" fill="#fff" stroke="#a8bdb6"/>
+<path d="M713 110V92a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18Z" fill="#096758"/>
+<text x="729" y="102" font-size="15" font-weight="700" fill="#fff">Host browser page</text>
+<text x="729" y="142" font-size="16" font-weight="700" fill="#152a29">Load ESM and CSS</text><text x="729" y="162" font-size="14" fill="#3f5654">Assets from the application service</text><text x="729" y="194" font-size="16" font-weight="700" fill="#152a29">activate(context)</text><text x="729" y="214" font-size="14" fill="#3f5654">Hydrate in place and manage the mount</text><text x="729" y="246" font-size="16" font-weight="700" fill="#152a29">Host browser history</text><text x="729" y="266" font-size="14" fill="#3f5654">Sync the URL to the child memory router</text>
+<path d="M329 188h36" fill="none" stroke="#096758" stroke-width="2.5" marker-end="url(#esmapp-tip)"/><path d="M670 188h36" fill="none" stroke="#096758" stroke-width="2.5" marker-end="url(#esmapp-tip)"/>
+<rect x="30" y="324" width="980" height="42" rx="9" fill="#e3ebe7"/>
+<text x="46" y="351" font-size="15" fill="#223a34">SSR composition → activation with the matching browser build → host navigation and managed requests</text>
+</svg>
