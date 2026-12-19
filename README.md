@@ -9,6 +9,18 @@ ESMApp 是支持 SSR 的轻量嵌入式子应用开发框架，面向可信第�
 
 本 monorepo 包含 `@norejs/esmapp-contract` 的预览类型、有限状态验证，以及独立的浏览器实验 workspace。首版子应用模板采用 React Router 7 Data Mode。构建 CLI、宿主运行时和 Next.js 适配器仍按技术规范交付。
 
+## 项目命名与发布入口
+
+| 用途 | 名称 |
+| --- | --- |
+| 项目与仓库 | **ESMApp** · `norejs/esmapp` |
+| 宿主运行时 | `@norejs/esmapp`，拟提供 `/server`、`/client`、`/react` 入口 |
+| 契约包 | `@norejs/esmapp-contract`，已有本地预览 |
+| 构建与 CLI | `@norejs/esmapp-build`，拟提供 `esmapp init`、`esmapp build`、`esmapp check` |
+| 子应用配置 | `esmapp.config.ts` |
+
+## 本地验证
+
 ```sh
 npm ci
 npx playwright install chromium webkit

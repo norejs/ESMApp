@@ -1,5 +1,6 @@
 {
   "name": "@norejs/esmapp-contract",
+  "description": "TypeScript contracts for ESMApp manifests, server rendering, and browser activation.",
   "version": "0.0.0",
   "private": true,
   "type": "module",

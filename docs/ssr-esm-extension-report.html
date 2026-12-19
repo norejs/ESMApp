@@ -224,6 +224,7 @@
 
       <section id="architecture">
         <h2>分层与构建</h2>
+        <p>仓库名为 <code>norejs/esmapp</code>，契约包为 <code>@norejs/esmapp-contract</code>。拟定的宿主运行时为 <code>@norejs/esmapp</code>。构建包 <code>@norejs/esmapp-build</code> 将提供 <code>esmapp init</code>、<code>esmapp build</code> 和 <code>esmapp check</code>，子应用使用 <code>esmapp.config.ts</code>。</p>
         <figure>
           <div class="diagram">
             <div class="node"><strong>业务层 · React 工作区</strong><p>同一组业务组件、路由定义、样式与首屏数据读取规则。</p></div>
@@ -268,8 +269,8 @@
           <li>宿主验证协议、快照和资源路径范围。独立构建可以复用同一个稳定片段入口。</li>
         </ul>
         <details open>
-          <summary>子应用构建与宿主组件示例</summary>
-          <p>以下接口来自原型。构建配置固定入口与作用域，宿主注册后按实例消费。</p>
+          <summary>早期原型的构建与宿主组件示例</summary>
+          <p>以下接口来自早期原型。ESMApp 的包名与目标命令见前面的分层与构建。</p>
           <pre class="scroll" tabindex="0"><code>await buildWorkspace({
   root: projectRoot,
   component: catalogEntry,

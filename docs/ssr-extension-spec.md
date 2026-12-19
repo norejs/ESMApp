@@ -250,10 +250,10 @@ TanStack Router 与 Start 位于不同层。Router 可单独运行，也能注�
 | `@norejs/esmapp/server` | 注册表、授权端口、发布固定、本地和 HTTP 来源、挂载计划、资产入口 | 依赖契约。使用独立入口划分 Node 归档加载与通用 Fetch 逻辑 |
 | `@norejs/esmapp/client` | ESM/CSS 装载、状态机、取消、重试、卸载和浏览器端口 | 依赖契约，不导入服务端或 Next |
 | `@norejs/esmapp/react` | 宿主组件、状态订阅、稳定根与容器所有权 | 依赖消费端和 React。React Router 属于子应用模板的作者态适配 |
-| `@norejs/esmapp-build` | 同一个构建器入口，供 CLI 和 Vite 插件调用，提供归档校验 | 可单独安装为开发依赖，不进入宿主浏览器包 |
+| `@norejs/esmapp-build` | 构建器、Vite 插件、归档校验与 `esmapp` 命令 | 可单独安装为开发依赖，不进入宿主浏览器包 |
 | 仓库模板与适配示例 | React Router 工作区模板，Node 与 Next.js 的接入示例 | 引用公开出口，先以可运行消费者形态发布 |
 
-拟定 CLI 为 `esmapp init`、`esmapp build`、`esmapp check`。模板生成业务示例和显式配置。CLI 与 Vite 插件共享相同的 `buildExtension(config)`，单次任务输出一份归档。插件只复用已明确传入并通过归档测试的配置。应用原本用于完整页面、字体和框架文档的插件可能需要适配，兼容性通过产物检查确定。
+`@norejs/esmapp-build` 将通过 npm 的 `bin` 入口提供 `esmapp` 命令。子应用配置文件为 `esmapp.config.ts`。`esmapp init` 生成模板，`esmapp build` 构建归档，`esmapp check` 检查归档。CLI 与 Vite 插件共享 `buildExtension(config)`，单次任务输出一份归档。插件只复用已明确传入并通过归档测试的配置。应用原本用于完整页面、字体和框架文档的插件可能需要适配，兼容性通过产物检查确定。
 
 ### 6.1 子应用开发者
 

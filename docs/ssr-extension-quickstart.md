@@ -2,7 +2,7 @@
 
 ESMApp 子应用交付包含 SSR 渲染器和浏览器 ESM 的归档。宿主通过扩展契约注册、渲染和激活它。首版模板采用 **React Router 7 Data Mode + Vite**。
 
-本文包含当前证据及拟定的开发体验。CLI、`@norejs/esmapp` 运行时和进程内归档安装接口仍处于[技术规范](ssr-extension-spec.md)阶段。下面标为「目标用法」的配置用于说明接口设计。
+本文包含当前证据及拟定的开发体验。`esmapp` CLI 由 `@norejs/esmapp-build` 提供，宿主接入 `@norejs/esmapp`，契约类型来自 `@norejs/esmapp-contract`。目前契约包已有本地预览，构建工具和宿主运行时仍处于[技术规范](ssr-extension-spec.md)阶段。下面的「目标用法」展示正式交付后的命令。
 
 ## 当前闭环到哪里
 
@@ -22,7 +22,9 @@ SSR 扩展的技术链路已由原型贯通。扩展方案的产品闭环要求�
 ### 1. 创建商品扩展
 
 ```sh
-esmapp init catalog
+npm exec --package=@norejs/esmapp-build -- esmapp init catalog
+cd catalog
+npm install
 ```
 
 模板生成 React Router Data Mode 示例和两端入口。业务开发者通常只编辑路由模块、视图、数据函数和样式。
@@ -52,8 +54,8 @@ catalog/
 ### 3. 生成并检查交付归档
 
 ```sh
-esmapp build
-esmapp check dist/extension
+npm exec -- esmapp build
+npm exec -- esmapp check dist/extension
 ```
 
 构建输出 Manifest、服务端 renderer、浏览器入口、CSS、分包与媒体资源。构建检查确认入口和清单有效、浏览器产物只使用公开文件，运行测试另验首屏和交互。已使用 Vite 的团队也可以通过调用同一构建器的插件生成归档。

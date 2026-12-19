@@ -1,5 +1,6 @@
 {
   "name": "esmapp",
+  "description": "A lightweight framework for server-rendered embeddable applications.",
   "private": true,
   "type": "module",
   "workspaces": [
