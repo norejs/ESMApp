@@ -1,0 +1,22 @@
+{
+  "name": "esm-app",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "experiments/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "test:contract": "npm run test --workspace @norejs/esm-app-contract",
+    "test:browser": "npm run test --workspace @norejs/esm-app-router-comparison"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2",
+    "typescript": "7.1.2",
+    "vite": "7.3.8"
+  }
+}

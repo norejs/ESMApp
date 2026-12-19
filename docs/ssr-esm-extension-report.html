@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ESM App · 嵌入式子应用开发框架</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f6f4ed;
+      --surface: #fffefa;
+      --soft: #eeefe7;
+      --ink: #192822;
+      --muted: #475b50;
+      --line: #c5cfc3;
+      --accent: #215e48;
+      --hero: #182d26;
+      --hero-ink: #fffef4;
+      --hero-muted: #d1e5d6;
+      --hero-line: #567768;
+      --focus: #166c52;
+      --pending-bg: #f5e7cf;
+      --pending-ink: #684911;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: #141e1a;
+        --surface: #1c2a24;
+        --soft: #23362e;
+        --ink: #f2f5ed;
+        --muted: #becfc4;
+        --line: #50665a;
+        --accent: #a8dfc1;
+        --focus: #a8dfc1;
+        --pending-bg: #493922;
+        --pending-ink: #f6d49d;
+      }
+    }
+    * { box-sizing: border-box }
+    html { scroll-padding-top: 1.25rem }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 1rem/1.7 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    a { color: var(--accent); text-underline-offset: .21em }
+    a:focus-visible, summary:focus-visible, .scroll:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+    p { margin: .55rem 0 .95rem }
+    ul, ol { padding-inline-start: 1.35em }
+    li + li { margin-top: .5rem }
+    h1, h2, h3 { line-height: 1.25; overflow-wrap: anywhere }
+    h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0 0 .9rem }
+    h3 { font-size: 1.1rem; margin: 1.5rem 0 .45rem }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+    :not(pre) > code { font-size: .9em; overflow-wrap: anywhere }
+    pre {
+      margin: .65rem 0 1rem;
+      padding: .9rem 1rem;
+      overflow: auto;
+      color: var(--ink);
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: .55rem;
+      font-size: .86rem;
+      line-height: 1.62;
+      tab-size: 2;
+    }
+    .skip { position: absolute; top: .6rem; left: .6rem; padding: .45rem .65rem; background: var(--surface); z-index: 2 }
+    .skip:not(:focus) { clip-path: inset(50%) }
+    .hero {
+      background: var(--hero);
+      color: var(--hero-ink);
+      padding: clamp(2.5rem, 7vw, 5.5rem) 1.25rem clamp(2rem, 5.5vw, 3.7rem);
+    }
+    .hero-inner, .layout { max-width: 1240px; margin: 0 auto }
+    .hero-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: clamp(1.4rem, 5vw, 4rem);
+      align-items: end;
+    }
+    .hero h1 { font-size: clamp(2.1rem, 5.8vw, 4.15rem); margin: .5rem 0 1.1rem; letter-spacing: -.035em }
+    .hero p { max-width: 46em; margin-bottom: 0; color: var(--hero-muted); font-size: clamp(1rem, 2vw, 1.14rem) }
+    .wordmark { color: var(--hero-muted); font-family: ui-monospace, monospace; letter-spacing: .08em }
+    .hero-contract { margin: 0; border: 1px solid var(--hero-line); border-radius: .75rem; padding: 1rem 1.25rem }
+    .hero-contract div + div { border-top: 1px solid var(--hero-line); margin-top: .65rem; padding-top: .65rem }
+    .hero-contract dt { color: var(--hero-muted); font-size: .88rem }
+    .hero-contract dd { margin: .1rem 0 0; font-weight: 650 }
+    .layout {
+      display: grid;
+      grid-template-columns: 12rem minmax(0, 1fr);
+      align-items: start;
+      gap: clamp(1rem, 4vw, 3.2rem);
+      padding: 1.6rem 1.25rem 4rem;
+    }
+    nav { position: sticky; top: 1.35rem; align-self: start }
+    nav p { font-size: .9rem; font-weight: 700; margin: .35rem 0 .5rem }
+    nav ul { padding: 0; margin: 0; list-style: none }
+    nav li { margin: 0 }
+    nav a { display: block; padding: .28rem .45rem; font-size: .92rem; border-radius: .35rem; text-decoration: none }
+    nav a:hover { background: var(--soft); text-decoration: underline }
+    main { min-width: 0 }
+    section { padding: clamp(1rem, 3vw, 1.8rem); border: 1px solid var(--line); border-radius: .78rem; background: var(--surface) }
+    section + section { margin-top: 1.2rem }
+    .scroll { margin: .9rem 0; max-width: 100%; overflow: auto }
+    table { width: 100%; min-width: 34rem; border-collapse: collapse; text-align: left }
+    th, td { border-bottom: 1px solid var(--line); padding: .65rem .72rem; vertical-align: top }
+    th { background: var(--soft); font-weight: 700 }
+    th:first-child, td:first-child { width: 23%; min-width: 8.2rem }
+    .note { background: var(--soft); border-inline-start: .24rem solid var(--accent); padding: .75rem .9rem; margin: .95rem 0 0 }
+    .note p, .diagram p { margin: 0 }
+    .muted, figcaption, .source { color: var(--muted) }
+    .source, figcaption { font-size: .9rem }
+    .source { margin-top: 1rem }
+    figure { margin: .95rem 0 }
+    .diagram { display: grid; gap: .2rem }
+    .lane { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem }
+    .node { border: 1px solid var(--line); border-radius: .55rem; background: var(--soft); padding: .65rem .82rem; min-width: 0 }
+    .node strong { display: block; color: var(--accent) }
+    .node p { font-size: .93rem }
+    .arrow { text-align: center; line-height: 1.15; color: var(--accent); font-size: 1.6rem }
+    figcaption { margin-top: .6rem }
+    .sequence { list-style: none; padding: 0; margin: .7rem 0 0; counter-reset: step }
+    .sequence li {
+      display: grid;
+      grid-template-columns: 2rem minmax(10rem, 14rem) minmax(0, 1fr);
+      align-items: baseline;
+      gap: .55rem;
+      padding: .56rem 0;
+      border-bottom: 1px solid var(--line);
+      counter-increment: step;
+      margin: 0;
+    }
+    .sequence li::before { content: counter(step, decimal-leading-zero); color: var(--accent); font: .88rem ui-monospace, monospace }
+    .sequence strong { font-size: .93rem }
+    .sequence span { font-size: .95rem }
+    details { border: 1px solid var(--line); border-radius: .5rem; margin-top: .65rem; padding: .65rem .8rem }
+    details summary { cursor: pointer; font-weight: 650 }
+    details p:last-child { margin-bottom: 0 }
+    .state { display: inline-block; border-radius: .3rem; padding: .1rem .45rem; font-weight: 650; font-size: .87rem; color: var(--accent); background: var(--soft) }
+    .pending { color: var(--pending-ink); background: var(--pending-bg) }
+    .references li { margin-top: .65rem }
+    @media (max-width: 880px) {
+      .layout { display: block }
+      nav { position: static; margin-bottom: .9rem }
+      nav ul { display: flex; flex-wrap: wrap; gap: .15rem .45rem }
+    }
+    @media (max-width: 630px) {
+      .hero-inner { grid-template-columns: minmax(0, 1fr) }
+      .layout, .hero { padding-inline: .8rem }
+      .sequence li { grid-template-columns: 1.55rem minmax(0, 1fr); gap: .1rem .4rem }
+      .sequence span { grid-column: 2 }
+      .lane { grid-template-columns: minmax(0, 1fr) }
+    }
+    @media print {
+      :root { color-scheme: light; --paper: #fff; --surface: #fff; --soft: #f1f4f1; --ink: #182520; --muted: #364b40; --line: #a8b6ac; --accent: #215e48 }
+      body { font-size: 10.5pt }
+      .hero { background: #fff; color: var(--ink); padding: 0 0 1rem }
+      .hero p, .wordmark, .hero-contract dt { color: var(--muted) }
+      .hero h1 { font-size: 27pt }
+      .hero-contract { border-color: var(--line) }
+      .layout { display: block; padding: 0 }
+      nav, .skip { display: none }
+      section { padding: .6rem 0; border: 0 }
+      h2, h3 { break-after: avoid }
+      figure, tr, pre { break-inside: avoid }
+      table { min-width: 0 }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="wordmark">ESM App</div>
+        <h1>SSR + ESM<br>第一方扩展方案</h1>
+        <p>可信第一方团队按约定交付一个可独立发布的 React 扩展。子服务负责渲染工作区首屏，宿主负责组合 Admin 页面，浏览器加载同一构建的 ESM 激活交互。</p>
+      </div>
+      <dl class="hero-contract">
+        <div><dt>业务团队交付</dt><dd>工作区组件、路由、数据与样式</dd></div>
+        <div><dt>构建插件生成</dt><dd>SSR 渲染器、浏览器 ESM、CSS 与清单</dd></div>
+        <div><dt>宿主消费</dt><dd>已注册的片段地址与协议响应</dd></div>
+      </dl>
+    </div>
+  </header>
+  <div class="layout">
+    <nav aria-label="报告目录">
+      <p>目录</p>
+      <ul>
+        <li><a href="#decision">方案定位</a></li>
+        <li><a href="#architecture">分层与构建</a></li>
+        <li><a href="#contract">接入契约</a></li>
+        <li><a href="#sequence">完整渲染时序</a></li>
+        <li><a href="#routing">路由与生命周期</a></li>
+        <li><a href="#isolation">隔离与请求</a></li>
+        <li><a href="#agent">Agent 交付流程</a></li>
+        <li><a href="#release">发布与故障</a></li>
+        <li><a href="#evidence">验证与落地条件</a></li>
+        <li><a href="#references">资料与复现入口</a></li>
+      </ul>
+    </nav>
+    <main id="main" tabindex="-1">
+      <section id="decision">
+        <h2>方案定位</h2>
+        <p><strong>ESM App 是支持 SSR 的轻量嵌入式子应用开发框架。</strong> 适合需要服务端首屏、由团队掌控构建与部署、愿意遵循工作区契约的 React 扩展。构建和验收的输入输出都能明确写进项目模板，业务开发者和 Agent 可以沿同一流程交付。</p>
+        <p>后续实施采用契约优先的分层设计。归档可由宿主进程内执行，也可由独立子服务提供片段。宿主通过公开端口适配 Node 或 Next.js 等环境。依赖规则、拟定接口和有限状态验收见<a href="./ssr-extension-spec.md">第一方扩展技术规范</a>。本报告中的代码和验证证据来自早期原型。</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="两种 SSR 片段来源对照">
+          <table>
+            <thead><tr><th scope="col">片段来源</th><th scope="col">交付形式</th><th scope="col">服务端执行</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">本地归档</th><td>部署携带构建归档，宿主从可信安装目录加载发布。</td><td>已安装的渲染器在宿主进程生成首屏。</td></tr>
+              <tr><th scope="row">HTTP 片段服务</th><td>同一归档部署到独立子服务，宿主注册稳定片段入口。</td><td>子服务生成 SSR 片段，宿主验证并组合。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>两种来源的浏览器行为一致，扩展 ESM 在宿主文档中执行并激活指定工作区。早期原型保存在 <code>weftline</code>，借鉴 Cloudflare 的服务端片段组合思路，采用自托管子服务、JSON 片段响应与 React hydration。<a href="#ref-origin">架构参考与原型</a></p>
+      </section>
+
+      <section id="architecture">
+        <h2>分层与构建</h2>
+        <figure>
+          <div class="diagram">
+            <div class="node"><strong>业务层 · React 工作区</strong><p>同一组业务组件、路由定义、样式与首屏数据读取规则。</p></div>
+            <div class="arrow" aria-hidden="true">↓</div>
+            <div class="node"><strong>构建层 · Vite 插件</strong><p>生成服务端与浏览器入口，写入同一个发布目录。</p></div>
+            <div class="arrow" aria-hidden="true">↓</div>
+            <div class="lane">
+              <div class="node"><strong>子服务 · SSR 产物</strong><p><code>server/renderer.mjs</code> 导出 <code>render(snapshot)</code>，由子服务取数后调用。</p></div>
+              <div class="node"><strong>浏览器 · 激活产物</strong><p>ESM 导出 <code>activate(context)</code>，同构建交付 CSS、分包与资源。</p></div>
+            </div>
+            <div class="arrow" aria-hidden="true">↓</div>
+            <div class="node"><strong>宿主适配层 · 组合页面</strong><p>校验入口权限，请求片段，把工作区 HTML 和所需资源引用放进 Admin 页面。</p></div>
+            <div class="arrow" aria-hidden="true">↓</div>
+            <div class="node"><strong>浏览器运行层 · 激活与卸载</strong><p>同一快照驱动 <code>hydrateRoot</code>，后续处理导航、弹层、失败重试和清理。</p></div>
+          </div>
+          <figcaption><code>release.json</code> 把服务端渲染器和浏览器构建关联起来。浏览器加载的是当前片段对应的 ESM 和资源地址。</figcaption>
+        </figure>
+        <p>历史案例用 Next.js 承载宿主页面与子服务接口。<code>withMinister</code> 能随 <code>next build</code> 触发独立的 Vite 构建，所得目录与 <code>.next</code> 分开。组件、字体和 CSS 依赖按嵌入构建的配置处理。对于高度依赖 App Router 或 RSC 的现有应用，早期探针仅验证了显式容器入口和同构建资源，跨构建复用还需要独立验收。<a href="#ref-build">构建与 Next.js 探针</a></p>
+      </section>
+
+      <section id="contract">
+        <h2>宿主与子应用的最小契约</h2>
+        <p>宿主服务注册应用标识、稳定片段地址、资源前缀和可选 API 基址。请求包含 <code>instanceId</code>、<code>path</code>、<code>search</code> 与 <code>hash</code>。子服务先验证调用身份和业务权限，再读取当前发布、加载首屏数据并渲染。下面以商品详情为例。</p>
+        <pre class="scroll" tabindex="0"><code>{
+  "contractMajor": 1,
+  "html": "&lt;section&gt;Alpha 商品详情&lt;/section&gt;",
+  "snapshot": {
+    "instanceId": "catalog-main",
+    "path": "/items/alpha",
+    "search": "?tab=stock",
+    "hash": "",
+    "data": { "item": { "name": "Alpha" } }
+  },
+  "entry": "/assets/a17/assets/catalog.4c2a7.js",
+  "style": ["/assets/a17/assets/catalog.118fc.css"],
+  "release": "a17"
+}</code></pre>
+        <ul>
+          <li><code>contractMajor</code> 用于检查协议兼容性。<code>release</code> 可用于诊断，宿主按响应中的资源地址消费。</li>
+          <li><code>snapshot</code> 只包含浏览器可读取的业务数据。子路由与实例标识需要和请求匹配。服务端和激活入口共享快照与 React 实例 ID 前缀。</li>
+          <li><code>activate(context)</code> 接收工作区节点、弹层节点、快照、位置订阅、导航、请求和取消信号，返回实例的清理函数。</li>
+          <li>宿主验证协议、快照和资源路径范围。独立构建可以复用同一个稳定片段入口。</li>
+        </ul>
+        <details open>
+          <summary>子应用构建与宿主组件示例</summary>
+          <p>以下接口来自原型。构建配置固定入口与作用域，宿主注册后按实例消费。</p>
+          <pre class="scroll" tabindex="0"><code>await buildWorkspace({
+  root: projectRoot,
+  component: catalogEntry,
+  exportName: 'Catalog',
+  stylesheet: catalogStyles,
+  scope: 'catalog',
+  outDir: releaseDirectory,
+  release: 'a17',
+})</code></pre>
+          <pre class="scroll" tabindex="0"><code>&lt;MicroApp
+  app="catalog"
+  instanceId="catalog-main"
+  path="/items/alpha?tab=stock"
+  route={{ mode: 'pathname', base: '/apps/catalog', value: '/items/alpha?tab=stock' }}
+/&gt;</code></pre>
+        </details>
+        <p class="source"><a href="#ref-contract">完整接口、授权和接入示例</a></p>
+      </section>
+
+      <section id="sequence">
+        <h2>从深链到可交互的完整时序</h2>
+        <ol class="sequence" aria-label="浏览器、宿主服务与商品服务的请求顺序">
+          <li><strong>浏览器 → 宿主服务</strong><span>打开 <code>/apps/catalog/items/alpha?tab=stock</code>。</span></li>
+          <li><strong>宿主服务 → 子服务</strong><span>验证入口授权，把宿主路径映射成 <code>/items/alpha</code>，按注册项请求稳定片段入口。</span></li>
+          <li><strong>子服务 → 子服务</strong><span>校验调用身份与业务权限，固定活动发布，加载首屏数据并渲染 HTML。</span></li>
+          <li><strong>子服务 → 宿主服务</strong><span>返回 HTML、快照、ESM 和 CSS 引用。宿主校验响应并映射浏览器资源路径。</span></li>
+          <li><strong>宿主服务 → 浏览器</strong><span>返回侧栏、顶栏和已渲染的商品工作区。正文可在子应用 JS 激活前显示。</span></li>
+          <li><strong>浏览器 → 资源入口</strong><span>按响应加载同一发布的 ESM、CSS 与后续分包。</span></li>
+          <li><strong>浏览器 → 工作区</strong><span>运行 <code>activate</code>，在原有节点上 hydration，连接路由、表单和弹层。</span></li>
+          <li><strong>工作区 → 子服务</strong><span>保存时通过受控请求入口提交，业务 API 校验操作权限与数据范围。</span></li>
+          <li><strong>宿主 → 工作区</strong><span>离开或替换实例时结束请求，调用清理函数，回收弹层与订阅。</span></li>
+        </ol>
+        <details>
+          <summary>片段请求失败或 ESM 激活失败时</summary>
+          <p>首屏取片段失败时，宿主仍返回 Admin 外壳，在工作区显示错误与重试入口。浏览器加载或激活失败同样由实例处理。重试读取最近目标地址的片段和资源引用。用户切走后，运行时丢弃迟到结果。</p>
+        </details>
+        <details>
+          <summary>从商品详情打开库存编辑时</summary>
+          <p>基础运行时请求新的片段与资源，再替换当前实例。React Router 持久路由探针在已经激活的实例里执行 loader 或 action，并把完成的子导航同步回宿主 URL。直接打开与刷新仍走服务端片段。</p>
+        </details>
+        <p class="source"><a href="#ref-runtime">宿主适配器与浏览器运行时</a></p>
+      </section>
+
+      <section id="routing">
+        <h2>路由与实例生命周期</h2>
+        <div class="scroll" tabindex="0" role="region" aria-label="原型中的三种路由绑定">
+          <table>
+            <thead><tr><th scope="col">绑定方式</th><th scope="col">地址来源</th><th scope="col">典型用途</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>pathname</code></th><td>宿主注册前缀下的路径与查询串，映射为一套子路由。</td><td>独占整个工作区的商品管理。支持分享、刷新及前进后退。</td></tr>
+              <tr><th scope="row"><code>query</code></th><td>宿主查询串中的一个实例专属键，保存编码后的完整子地址。</td><td>同一页面中组件独立导航，保留内层 query 和 hash。</td></tr>
+              <tr><th scope="row"><code>local</code></th><td>实例内存，初始地址由宿主传入。</td><td>嵌入式选择器或无需可分享地址的工作区。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><code>pathname</code> 的外层 hash 由浏览器在激活后同步。独立实例拥有自己的 React 根、取消信号和弹层容器。普通导航可以保留旧界面直到目标片段和资源准备好，离开页面时回收活跃实例。</p>
+        <p>数据密集扩展可以采用 React Router 路由共享方案。子服务通过 <code>createStaticHandler</code> 和 <code>createStaticRouter</code> 生成首屏，浏览器从 loader 数据初始化 <code>createMemoryRouter</code>。原型已验证持久路由中的单次 loader 请求，复制宿主页链接、新标签页和复杂重定向的语义仍需补验。<a href="#ref-router">Data Mode 探针记录</a></p>
+      </section>
+
+      <section id="isolation">
+        <h2>隔离、样式与相对路径</h2>
+        <div class="scroll" tabindex="0" role="region" aria-label="实例边界和集成要求">
+          <table>
+            <thead><tr><th scope="col">关注点</th><th scope="col">原型机制</th><th scope="col">接入边界</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">CSS 与弹层</th><td>构建时用 <code>@scope</code> 限定选择器，重命名 keyframes。工作区和弹层使用同一应用标记。</td><td>宿主继承样式仍可进入工作区。主题用 CSS 变量，组件库使用 <code>overlayRoot</code>，焦点和滚动锁按宿主规则验收。</td></tr>
+              <tr><th scope="row">脚本与信任</th><td>同文档 ESM、独立 React 根、实例级卸载。宿主显式注册扩展。</td><td>浏览器模块具有宿主页面上下文的权限。此模式面向可信第一方应用。</td></tr>
+              <tr><th scope="row">地址与请求</th><td>构建资源通过固定应用路径转发。业务代码通过注入的 <code>navigate</code>、<code>request</code> 和 <code>overlayRoot</code> 协作。</td><td>原生 <code>href</code>、<code>src</code> 按宿主文档解析。业务链接、静态资源和 API 采用明确的基址。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>构建期 JS 代理实验</h3>
+        <p>单独的 Vite + Babel 实验把进入模块图且无局部绑定的 <code>window</code>、<code>document</code>、<code>fetch</code> 和计时器等引用转到实例环境。Chromium 与 WebKit 覆盖了 DOM 查询范围、请求分发、内存存储、计时器和卸载。测试也观察到第三方库通过真实 DOM 对象仍能获取原生 Window。环境适配适合清理和兼容性验证，模块图外脚本、浏览器内部 URL 解析和动态代码继续遵循原有浏览器行为。</p>
+        <div class="note"><p><strong>保留为独立实验。</strong> 首版扩展通过显式依赖和生命周期启动，只接入信任范围内的应用。<a href="#ref-proxy">构建代理实验</a></p></div>
+      </section>
+
+      <section id="agent">
+        <h2>Agent 如何按契约交付一个扩展</h2>
+        <p>Agent 友好来自固定的输入、自动生成的入口和可运行的验收。Agent 主要生成业务实现，框架项目维护模板、构建插件与宿主适配器。以下是工程化交付流程，尚需抽取为正式模板和 CI 门槛。</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Agent 交付与验收">
+          <table>
+            <thead><tr><th scope="col">步骤</th><th scope="col">Agent 或开发者提供</th><th scope="col">自动检查</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">声明工作区</th><td>应用标识、React 入口、样式、路由、构建配置。</td><td>入口可编译，输出 renderer、ESM、CSS 和发布清单。</td></tr>
+              <tr><th scope="row">实现业务</th><td>页面组件、loader、保存接口与最小演示数据。</td><td>测试授权与数据范围，快照可序列化，首屏不依赖浏览器 API。</td></tr>
+              <tr><th scope="row">接入宿主</th><td>提交注册配置和预期深链。宿主维护人审核应用来源及权限。</td><td>深链与无 JS 首屏可打开，启用 JS 后 hydration 无错误，导航和保存可完成。</td></tr>
+              <tr><th scope="row">交付版本</th><td>提供构建产物、回滚目标和验收命令。</td><td>固定宿主构建，复测切版与回滚，注入片段或资源失败，确认导航与重试可用。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <details open>
+          <summary>可复用的 Agent 任务简述</summary>
+          <p>从片段扩展模板创建 <code>inventory</code>。提供列表与详情两个路由，一个可保存的字段和一个使用宿主容器的弹窗。服务端产出可序列化的首屏快照。用构建插件生成 SSR 与 ESM，并提交宿主配置及自动验收。验收覆盖无 JS 首屏、hydration、深链刷新、保存后回读、弹层关闭后焦点返回、A → B → A。给出运行命令、失败重现和测试结果。</p>
+        </details>
+      </section>
+
+      <section id="release">
+        <h2>稳定入口、发布与故障恢复</h2>
+        <p>稳定片段地址由子服务决定当前活动发布。宿主跟随每次响应里的资源地址消费更新。原型使用发布目录和内容指纹保留资源，<code>active.json</code> 指向活动构建。</p>
+        <ol>
+          <li>构建与上传 B 的完整资产，保留 A 的渲染器与浏览器文件。</li>
+          <li>切换活动指针。新片段使用 B，正在使用 A 的页面仍能按原引用加载资源。</li>
+          <li>回滚时将指针切回 A。验证旧页面和新访问都能加载匹配的模块、CSS 与分包。</li>
+        </ol>
+        <p>原型对有身份的片段请求使用 <code>no-store</code>，带版本资源可以长缓存。片段超时、响应不兼容、CSS 或 ESM 缺失、激活失败都要能在工作区重试。宿主应记录应用、实例、发布标识和故障阶段，以便定位。</p>
+        <div class="note"><p><strong>主要取舍是首屏时延。</strong> 片段来源位于首次文档生成路径中，取数慢会拖累宿主响应。React 首屏显示与可交互之间也存在 hydration 成本。试点应在同一业务数据和网络条件下测量首屏显示时间、可交互时间、宿主 TTFB 和故障恢复，再决定 SSR 扩展是否适合目标工作区。<a href="#ref-runtime">片段请求与失败处理源码</a></p></div>
+      </section>
+
+      <section id="evidence">
+        <h2>验证证据与试点门槛</h2>
+        <div class="scroll" tabindex="0" role="region" aria-label="现有验证和后续门槛">
+          <table>
+            <thead><tr><th scope="col">项目</th><th scope="col">状态</th><th scope="col">证据或验收条件</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">片段协议与构建</th><td><span class="state">已复跑</span></td><td><code>npm run test:fragment</code> 共 3 项通过，覆盖查询参数与 hash、片段协议与资源边界、Vite SSR/ESM/CSS 产物。</td></tr>
+              <tr><th scope="row">商品 SSR 与路由</th><td><span class="state">历史实测</span></td><td>原型记录覆盖关闭 JS 直达 SSR、浏览器 loader、表单持久化、刷新与前进后退。</td></tr>
+              <tr><th scope="row">构建期 JS 代理</th><td><span class="state">已复跑</span></td><td>Chromium 和 Playwright WebKit 验证 Axios Fetch 适配器、debug、Lodash、A/B 实例及卸载清理。该实验独立于 SSR 片段。</td></tr>
+              <tr><th scope="row">完整上线链路</th><td><span class="state pending">待试点</span></td><td>独立宿主和子服务，真实会话与权限、目标浏览器、CSP、业务组件库、故障注入，固定宿主完成 A → B → A。</td></tr>
+              <tr><th scope="row">Agent 自助交付</th><td><span class="state pending">待试点</span></td><td>用空白模板生成第二个扩展，仅通过声明注册与契约测试完成接入，记录必要的人工配置和适配。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>建议试点选一个可独立交付、对首屏有明确要求的第一方工作区。先固定契约与回归场景，再用第二个扩展验证复用性。达到试点门槛后，再决定是否进入独立包维护和发布。</p>
+      </section>
+
+      <section id="references">
+        <h2>资料与复现入口</h2>
+        <ul class="references">
+          <li id="ref-origin">历史方案与原型位于早期工作区 <code>weftline</code>，规范为 <code>docs/spec.md</code>。外部背景见 <a href="https://blog.cloudflare.com/zh-cn/better-micro-frontends/">Cloudflare 的片段组合架构</a>。</li>
+          <li id="ref-build">构建代码为 <code>weftline/packages/vite-plugin/index.js</code>，Next.js 适配见 <code>weftline/docs/next-plugin.md</code> 与 <code>weftline/examples/native-next/README.md</code>。</li>
+          <li id="ref-contract">业务接入与接口见 <code>weftline/docs/integration-example.md</code> 和 <code>weftline/docs/spec.md</code>。</li>
+          <li id="ref-runtime">运行时源码为 <code>weftline/packages/react-runtime/index.js</code> 与 <code>weftline/packages/next-adapter/index.js</code>。</li>
+          <li id="ref-router">React Router 验证见 <code>weftline/docs/react-router-probe.md</code>，应用位于 <code>weftline/examples/catalog/router/</code>。</li>
+          <li id="ref-proxy">全局代理实验位于 <code>weftline/experiments/global-proxy/</code>。</li>
+          <li>当前工程约定见 <a href="./ssr-extension-spec.md">ESM App 技术规范</a>及<a href="./ssr-extension-quickstart.md">开发者接入流程</a>。</li>
+        </ul>
+        <p>在早期工作区安装对应依赖与 Playwright 的 Chromium、WebKit 后，可运行构建与代理测试。完整商品应用的手动复现命令见该工作区的 <code>README.md</code>。</p>
+        <pre class="scroll" tabindex="0"><code>npm run test:fragment
+npm --prefix experiments/global-proxy test</code></pre>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

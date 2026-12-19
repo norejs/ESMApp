@@ -1,0 +1,21 @@
+{
+  "name": "@norejs/esm-app-contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts"
+    }
+  },
+  "types": "./index.d.ts",
+  "files": [
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "tsc --noEmit --strict --skipLibCheck --lib es2022,dom index.d.ts && node --test ssr-extension-model.test.mjs"
+  }
+}

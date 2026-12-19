@@ -1,0 +1,13 @@
+{
+  "name": "@norejs/esm-app-router-comparison",
+  "private": true,
+  "scripts": {
+    "test": "node verify.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "1.171.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "7.18.8"
+  }
+}
