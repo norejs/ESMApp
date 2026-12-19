@@ -4,6 +4,11 @@
   "description": "Full-stack application and host runtime for ESMApp.",
   "type": "module",
   "license": "MIT",
+  "engines": { "node": ">=22.12" },
+  "repository": { "type": "git", "url": "git+https://github.com/norejs/ESMApp.git", "directory": "packages/runtime" },
+  "homepage": "https://github.com/norejs/ESMApp#readme",
+  "bugs": { "url": "https://github.com/norejs/ESMApp/issues" },
+  "publishConfig": { "access": "public" },
   "exports": {
     "./app": { "types": "./app.d.ts", "default": "./app.js" },
     "./server": { "types": "./server.d.ts", "default": "./server.js" },

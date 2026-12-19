@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ESMApp 架构与接入</title><style>
+  :root{color-scheme:light dark;--paper:#f5f5ee;--card:#fffef8;--ink:#192720;--muted:#4c6357;--accent:#005e55;--wash:#e9f2eb;--line:#a9bdb0;--code:#152620;--code-text:#e0f5e7}
+  @media(prefers-color-scheme:dark){:root{--paper:#101b20;--card:#17262b;--ink:#f1f7f6;--muted:#bacdce;--accent:#a0ead6;--wash:#1f3738;--line:#456268}}
+  *{box-sizing:border-box}html{scroll-margin-top:1rem}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.72 system-ui,sans-serif}
+  header,main,footer{max-width:72rem;margin:auto;padding:0 1.5rem}header{padding-top:3.75rem;padding-bottom:2rem}h1,h2,h3{line-height:1.22;margin:0 0 .85rem}h1{max-width:24ch;font-size:clamp(2.4rem,5vw,4.55rem);letter-spacing:-.045em}h2{font-size:1.65rem}h3{font-size:1.12rem}
+  header p{max-width:62ch;font-size:1.14rem;color:var(--muted);margin:0 0 1.15rem}nav{display:flex;flex-wrap:wrap;gap:.55rem 1.2rem}a{color:var(--accent);text-underline-offset:.2em}a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  section{padding:1.8rem 0;border-top:1px solid var(--line)}p{max-width:75ch}figure{margin:1rem 0 0}figcaption{margin-top:.65rem;color:var(--muted);font-size:.93rem}svg{display:block;width:100%;height:auto}
+  .figure{overflow:auto;border-radius:.8rem}.figure svg{min-width:46rem}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}.panel{padding:1.1rem 1.25rem;background:var(--card);border:1px solid var(--line);border-radius:.8rem}.panel p{margin:.2rem 0 0;color:var(--muted)}
+  ol,ul{padding-left:1.45rem}li+li{margin-top:.35rem}pre{background:var(--code);color:var(--code-text);border-radius:.65rem;padding:.95rem 1.15rem;overflow:auto;line-height:1.5}code{font-family:ui-monospace,monospace;font-size:.9em}footer{padding-bottom:2.5rem;color:var(--muted)}
+  @media(max-width:44rem){header,main,footer{padding-right:1rem;padding-left:1rem}header{padding-top:2.1rem}.grid{grid-template-columns:1fr}}
+.diagram-stack{display:none}@media(max-width:44rem){.figure{display:none}.diagram-stack{display:grid;gap:.65rem;padding:0;list-style:none}.diagram-stack li{margin:0;background:var(--card);border:1px solid var(--line);border-radius:.65rem;padding:.85rem 1rem}.diagram-stack li:not(:last-child)::after{content:"↓";color:var(--accent);font-weight:700}.diagram-stack dl{margin:.4rem 0}.diagram-stack dt{font-weight:650}.diagram-stack dd{margin:0 0 .35rem;color:var(--muted)}}</style></head>
+<body><header>
+<h1>把全栈应用嵌入宿主工作区</h1><p><strong>ESMApp</strong> 为可信第一方扩展提供服务端首屏、独立发布和同页交互。业务团队提供一个全栈应用，宿主通过稳定入口消费它的 SSR 片段、浏览器 ESM 和业务能力。</p>
+<nav aria-label="目录"><a href="#architecture">架构</a><a href="#flow">运行流程</a><a href="#integration">开发与部署</a><a href="#install">安装与验收</a></nav>
+</header><main>
+<section id="architecture"><h2>架构</h2><figure><div class="figure" tabindex="0" role="region" aria-label="架构图"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 390" role="img" aria-labelledby="esmapp-title esmapp-desc" font-family="system-ui,sans-serif">
+<title id="esmapp-title">ESMApp 架构</title><desc id="esmapp-desc">子应用服务返回 SSR 片段，宿主服务组合页面，浏览器加载子应用资源并激活原节点。</desc>
+<defs><marker id="esmapp-tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="m1 1 6 3-6 3" fill="none" stroke="#096758" stroke-width="1.5"/></marker></defs>
+<rect width="1040" height="390" rx="19" fill="#f3f7f5"/>
+<text x="30" y="47" font-size="29" font-weight="700" fill="#152a29">ESMApp 架构</text>
+<rect x="30" y="77" width="298" height="227" rx="15" fill="#fff" stroke="#a8bdb6"/>
+<path d="M31 110V92a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18Z" fill="#096758"/>
+<text x="47" y="102" font-size="15" font-weight="700" fill="#fff">子应用服务</text>
+<text x="47" y="142" font-size="16" font-weight="700" fill="#152a29">应用 Fetch handler</text><text x="47" y="162" font-size="14" fill="#3f5654">业务授权、SSR、静态资源、API</text><text x="47" y="194" font-size="16" font-weight="700" fill="#152a29">React Router Data Mode</text><text x="47" y="214" font-size="14" fill="#3f5654">服务端 loader、HTML 和业务快照</text><text x="47" y="246" font-size="16" font-weight="700" fill="#152a29">全栈构建产物</text><text x="47" y="266" font-size="14" fill="#3f5654">同一入口可独立部署或进程内挂载</text><rect x="371" y="77" width="298" height="227" rx="15" fill="#fff" stroke="#a8bdb6"/>
+<path d="M372 110V92a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18Z" fill="#096758"/>
+<text x="388" y="102" font-size="15" font-weight="700" fill="#fff">宿主服务</text>
+<text x="388" y="142" font-size="16" font-weight="700" fill="#152a29">应用注册与入口授权</text><text x="388" y="162" font-size="14" fill="#3f5654">登记稳定 appBase 和宿主路径前缀</text><text x="388" y="194" font-size="16" font-weight="700" fill="#152a29">prepareFragment</text><text x="388" y="214" font-size="14" fill="#3f5654">验证目标、协议和资源地址</text><text x="388" y="246" font-size="16" font-weight="700" fill="#152a29">组合页面</text><text x="388" y="266" font-size="14" fill="#3f5654">保留菜单、顶栏并输出工作区 HTML</text><rect x="712" y="77" width="298" height="227" rx="15" fill="#fff" stroke="#a8bdb6"/>
+<path d="M713 110V92a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18Z" fill="#096758"/>
+<text x="729" y="102" font-size="15" font-weight="700" fill="#fff">宿主浏览器页面</text>
+<text x="729" y="142" font-size="16" font-weight="700" fill="#152a29">加载 ESM 和 CSS</text><text x="729" y="162" font-size="14" fill="#3f5654">资源由子应用服务提供</text><text x="729" y="194" font-size="16" font-weight="700" fill="#152a29">activate(context)</text><text x="729" y="214" font-size="14" fill="#3f5654">原位激活、请求 SDK 和卸载</text><text x="729" y="246" font-size="16" font-weight="700" fill="#152a29">宿主顶层历史</text><text x="729" y="266" font-size="14" fill="#3f5654">把 URL 同步给子应用内存路由</text>
+<path d="M329 188h36" fill="none" stroke="#096758" stroke-width="2.5" marker-end="url(#esmapp-tip)"/><path d="M670 188h36" fill="none" stroke="#096758" stroke-width="2.5" marker-end="url(#esmapp-tip)"/>
+<rect x="30" y="324" width="980" height="42" rx="9" fill="#e3ebe7"/>
+<text x="46" y="351" font-size="15" fill="#223a34">服务器组合首屏 → 浏览器按同一片段的资源引用激活 → 导航和请求通过宿主端口</text>
+</svg></div><ol class="diagram-stack" aria-label="架构图"><li><h3>子应用服务</h3><dl><dt>应用 Fetch handler</dt><dd>业务授权、SSR、静态资源、API</dd><dt>React Router Data Mode</dt><dd>服务端 loader、HTML 和业务快照</dd><dt>全栈构建产物</dt><dd>同一入口可独立部署或进程内挂载</dd></dl></li><li><h3>宿主服务</h3><dl><dt>应用注册与入口授权</dt><dd>登记稳定 appBase 和宿主路径前缀</dd><dt>prepareFragment</dt><dd>验证目标、协议和资源地址</dd><dt>组合页面</dt><dd>保留菜单、顶栏并输出工作区 HTML</dd></dl></li><li><h3>宿主浏览器页面</h3><dl><dt>加载 ESM 和 CSS</dt><dd>资源由子应用服务提供</dd><dt>activate(context)</dt><dd>原位激活、请求 SDK 和卸载</dd><dt>宿主顶层历史</dt><dd>把 URL 同步给子应用内存路由</dd></dl></li></ol><figcaption>两个服务按 HTTP 契约组合首屏。浏览器直接加载应用资源，在服务器已经输出的节点上激活。 <a href="architecture.svg">SVG 图源</a></figcaption></figure></section>
+<section id="flow"><h2>从注册到交互</h2><ol><li>业务项目使用 React Router 与 Vite 构建。一个 Fetch handler 提供片段、资源和业务 API。</li><li>宿主注册应用基址和路径前缀。入口鉴权通过后，用 prepareFragment 获取并校验片段。</li><li>宿主把工作区 HTML 放进自己的文档。浏览器加载 ESM 和 CSS，通过 activate(context) 原位激活。</li><li>宿主提交顶层历史。应用内的 loader 和 action 通过 request 访问业务 API，卸载时释放订阅并中止 SDK 请求。</li></ol></section>
+<section id="integration"><h2>开发与部署边界</h2><div class="grid"><article class="panel"><h3>子应用怎么写</h3><p>用模板开发路由、loader/action 和服务端逻辑。应用可独立启动，也可把构建产物交给宿主挂载。</p></article><article class="panel"><h3>宿主怎么用</h3><p>Node 或 Next.js 宿主注册稳定应用入口，通过 prepareFragment 和 FragmentMount 或浏览器接口消费片段。</p></article><article class="panel"><h3>版本与发布</h3><p>appVersion 用于展示和诊断，protocolMajor 用于兼容判断。发布平台切换流量并保留旧版指纹资源。</p></article><article class="panel"><h3>授权与隔离</h3><p>服务端分别校验入口和业务权限。同页 ESM 拥有宿主页面权限，接入范围是可信第一方应用。</p></article></div></section>
+<section id="install"><h2>安装与验收</h2><p>首版预发布版本为 <code>0.1.0-beta.0</code>。npm 可用时使用以下命令，也可以从仓库的 GitHub Releases 下载已验证的安装包。</p><pre><code>npm exec --package=@norejs/esmapp-build@0.1.0-beta.0 -- esmapp init catalog
+cd catalog
+npm install
+npm run dev</code></pre><p>Chromium 与 Playwright WebKit 验证无 JS 首屏、原位激活、单次 loader、深链与历史、保存和失败恢复。独立安装三个 tarball 后验证 Node、Next.js 及 A → B → A。真实会话、CSP 和滚动发布要在目标部署联验。</p>
+<ul><li><a href="ssr-extension-quickstart.md">开发者快速开始</a></li><li><a href="ssr-extension-spec.md">协议与部署规范</a></li><li><a href="../examples/node-host/host.mjs">Node 宿主</a></li><li><a href="../examples/next-host/">Next.js 宿主</a></li><li><a href="https://github.com/norejs/next-microapp">兼容方案 Minister Frame</a></li></ul></section>
+</main><footer><a href="https://github.com/norejs/ESMApp">GitHub 源码</a> · <a href="https://github.com/norejs/ESMApp/releases">发布版本与安装包</a> · <a href="../LICENSE">MIT 许可证</a></footer></body></html>

@@ -4,6 +4,10 @@
   "version": "0.1.0-beta.0",
   "type": "module",
   "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/norejs/ESMApp.git", "directory": "packages/contract" },
+  "homepage": "https://github.com/norejs/ESMApp#readme",
+  "bugs": { "url": "https://github.com/norejs/ESMApp/issues" },
+  "publishConfig": { "access": "public" },
   "exports": {
     ".": {
       "types": "./index.d.ts",

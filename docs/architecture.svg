@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 390" role="img" aria-labelledby="esmapp-title esmapp-desc" font-family="system-ui,sans-serif">
+<title id="esmapp-title">ESMApp 架构</title><desc id="esmapp-desc">子应用服务返回 SSR 片段，宿主服务组合页面，浏览器加载子应用资源并激活原节点。</desc>
+<defs><marker id="esmapp-tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="m1 1 6 3-6 3" fill="none" stroke="#096758" stroke-width="1.5"/></marker></defs>
+<rect width="1040" height="390" rx="19" fill="#f3f7f5"/>
+<text x="30" y="47" font-size="29" font-weight="700" fill="#152a29">ESMApp 架构</text>
+<rect x="30" y="77" width="298" height="227" rx="15" fill="#fff" stroke="#a8bdb6"/>
+<path d="M31 110V92a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18Z" fill="#096758"/>
+<text x="47" y="102" font-size="15" font-weight="700" fill="#fff">子应用服务</text>
+<text x="47" y="142" font-size="16" font-weight="700" fill="#152a29">应用 Fetch handler</text><text x="47" y="162" font-size="14" fill="#3f5654">业务授权、SSR、静态资源、API</text><text x="47" y="194" font-size="16" font-weight="700" fill="#152a29">React Router Data Mode</text><text x="47" y="214" font-size="14" fill="#3f5654">服务端 loader、HTML 和业务快照</text><text x="47" y="246" font-size="16" font-weight="700" fill="#152a29">全栈构建产物</text><text x="47" y="266" font-size="14" fill="#3f5654">同一入口可独立部署或进程内挂载</text><rect x="371" y="77" width="298" height="227" rx="15" fill="#fff" stroke="#a8bdb6"/>
+<path d="M372 110V92a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18Z" fill="#096758"/>
+<text x="388" y="102" font-size="15" font-weight="700" fill="#fff">宿主服务</text>
+<text x="388" y="142" font-size="16" font-weight="700" fill="#152a29">应用注册与入口授权</text><text x="388" y="162" font-size="14" fill="#3f5654">登记稳定 appBase 和宿主路径前缀</text><text x="388" y="194" font-size="16" font-weight="700" fill="#152a29">prepareFragment</text><text x="388" y="214" font-size="14" fill="#3f5654">验证目标、协议和资源地址</text><text x="388" y="246" font-size="16" font-weight="700" fill="#152a29">组合页面</text><text x="388" y="266" font-size="14" fill="#3f5654">保留菜单、顶栏并输出工作区 HTML</text><rect x="712" y="77" width="298" height="227" rx="15" fill="#fff" stroke="#a8bdb6"/>
+<path d="M713 110V92a14 14 0 0 1 14-14h268a14 14 0 0 1 14 14v18Z" fill="#096758"/>
+<text x="729" y="102" font-size="15" font-weight="700" fill="#fff">宿主浏览器页面</text>
+<text x="729" y="142" font-size="16" font-weight="700" fill="#152a29">加载 ESM 和 CSS</text><text x="729" y="162" font-size="14" fill="#3f5654">资源由子应用服务提供</text><text x="729" y="194" font-size="16" font-weight="700" fill="#152a29">activate(context)</text><text x="729" y="214" font-size="14" fill="#3f5654">原位激活、请求 SDK 和卸载</text><text x="729" y="246" font-size="16" font-weight="700" fill="#152a29">宿主顶层历史</text><text x="729" y="266" font-size="14" fill="#3f5654">把 URL 同步给子应用内存路由</text>
+<path d="M329 188h36" fill="none" stroke="#096758" stroke-width="2.5" marker-end="url(#esmapp-tip)"/><path d="M670 188h36" fill="none" stroke="#096758" stroke-width="2.5" marker-end="url(#esmapp-tip)"/>
+<rect x="30" y="324" width="980" height="42" rx="9" fill="#e3ebe7"/>
+<text x="46" y="351" font-size="15" fill="#223a34">服务器组合首屏 → 浏览器按同一片段的资源引用激活 → 导航和请求通过宿主端口</text>
+</svg>

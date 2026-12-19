@@ -4,10 +4,26 @@ ESMApp 是面向可信第一方应用的轻量全栈嵌入框架。子应用通�
 
 子应用通过 `activate(context)` 显式使用 SDK 的请求、导航和资源接口。React Router 参考模板在应用入口完成适配，页面开发者继续使用路由、loader 和 action。
 
+![ESMApp 架构图](docs/architecture.svg)
+
+- [图解架构与接入](docs/architecture.html)（下载后可离线打开）
 - [快速开始](docs/ssr-extension-quickstart.md)
 - [v1 技术规范](docs/ssr-extension-spec.md)
-- [架构报告](docs/ssr-esm-extension-report.html)
 - [路由引擎对比](experiments/router-comparison/README.md)
+- [发布记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
+
+## 安装与试用
+
+使用 Node.js 22.12 或更新版本。查看 [GitHub Releases](https://github.com/norejs/ESMApp/releases) 获取经过验收的三个 npm tarball，或按 [快速开始](docs/ssr-extension-quickstart.md) 从源码构建。
+
+npm registry 可用时，可以直接生成一个商品应用。
+
+```sh
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.0 -- esmapp init catalog
+cd catalog
+npm install
+npm run dev
+```
 
 ## Monorepo
 
@@ -33,3 +49,5 @@ npm run pack:verified
 GitHub Actions 在 `main` 和拉取请求上运行同一套验收，将通过验证的 tarball 保存为 `esmapp-npm-packages` 构建产物。
 
 本地安装版本为 `0.1.0-beta.0`。示例身份、服务密钥和商品存储面向本地验证。 [MIT 许可证](LICENSE)
+
+[Minister Frame](https://github.com/norejs/next-microapp) 提供独立的 iframe 接入路径，适合保留现有应用的独立文档与运行时。

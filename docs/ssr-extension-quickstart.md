@@ -4,7 +4,7 @@
 
 ## 1. 安装本地包并创建应用
 
-在 ESMApp 仓库中生成 npm 安装包。打包命令将三个 tarball 安装到仓库之外，再用实际安装到消费者项目的 CLI 和运行时跑浏览器测试。
+从 [GitHub Releases](https://github.com/norejs/ESMApp/releases) 下载三个同版 npm 安装包，或在 ESMApp 仓库中自行生成。打包命令将三个 tarball 安装到仓库之外，再用实际安装到消费者项目的 CLI 和运行时跑浏览器测试。
 
 ```sh
 npm ci
@@ -12,11 +12,10 @@ npx playwright install chromium webkit
 npm run pack:verified
 ```
 
-从项目工作区创建自己的子应用。把第一行替换为当前 ESMApp 仓库的绝对路径。
+从项目工作区创建自己的子应用。把第一行替换为三个 tarball 所在目录的绝对路径。
 
 ```sh
-ESMAPP_REPO=/absolute/path/to/esmapp
-ESMAPP_TGZ="$ESMAPP_REPO/dist/packages"
+ESMAPP_TGZ=/absolute/path/to/esmapp/dist/packages
 mkdir esmapp-bootstrap
 cd esmapp-bootstrap
 npm install "$ESMAPP_TGZ"/norejs-esmapp-*.tgz
