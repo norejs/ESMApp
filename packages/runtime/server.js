@@ -1,6 +1,7 @@
 import {
   appBaseURL, fragmentPath, fragmentQuery, mountPath, parseAddress, validAddress, validId, validateFragment,
 } from '@norejs/esmapp-contract'
+import { createESMAppRoute } from './route.js'
 
 export class ESMAppError extends Error {
   constructor(code, cause) {
@@ -20,13 +21,14 @@ export function childAddress(url, base) {
 export function createRegistry() {
   const apps = new Map()
   return {
-    register({ appId, base, appBase, authorize, context, headers, transport, timeoutMs = 5000 }) {
+    register({ appId, base, appBase, authorize, context, headers, transport, timeoutMs = 5000, route }) {
       base = mountPath(base)
       if (!validId(appId) || typeof authorize !== 'function' || apps.has(base)
         || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000) {
         throw new TypeError('Invalid or duplicate ESMApp registration')
       }
-      const app = Object.freeze({ appId, base, appBase: appBaseURL(appBase).href, authorize, context, headers, transport, timeoutMs })
+      const app = Object.freeze({ appId, base, appBase: appBaseURL(appBase).href, authorize, context, headers, transport, timeoutMs,
+        route: route ?? createESMAppRoute(base) })
       apps.set(base, app)
       return app
     },
@@ -47,8 +49,13 @@ function withSignal(operation, signal) {
   })
 }
 
-export async function prepareFragment({ app, request, instanceId, generation = 1, requestId = 1 }) {
-  const address = childAddress(request.url, app.base)
+export async function prepareFragment({ app, request, instanceId = app.appId, generation = 1, requestId = 1, targetAddress }) {
+  const route = app.route ?? createESMAppRoute(app.base)
+  const address = targetAddress ?? route({
+    direction: 'host-to-child',
+    location: new URL(request.url),
+    mountPath: app.base,
+  })
   if (!address) throw new ESMAppError('not-found')
   const target = { appId: app.appId, instanceId, generation, requestId, address }
   const url = new URL(fragmentPath, app.appBase)
@@ -100,6 +107,12 @@ export async function prepareFragment({ app, request, instanceId, generation = 1
     if (error instanceof ESMAppError) throw error
     throw new ESMAppError('upstream', error)
   }
+}
+
+export function prepareESMApp({ app, request, instanceId = app.appId, generation = 1, requestId = 1, route }) {
+  const resolver = route ?? app.route ?? createESMAppRoute(app.base)
+  const targetAddress = resolver({ direction: 'host-to-child', location: new URL(request.url), mountPath: app.base })
+  return prepareFragment({ app, request, instanceId, generation, requestId, targetAddress })
 }
 
 export function escapeJSON(value) {

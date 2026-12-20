@@ -10,6 +10,7 @@ ESMApp runs trusted first-party applications as server-rendered workspaces. The 
 | `@norejs/esmapp/react` | Mount in a React host with `FragmentMount`, or provide a child entry with `WorkspaceAppProvider` and `WorkspacePortal` |
 | `@norejs/esmapp/workspace` | Create a stable host context store with `createWorkspaceStore` |
 | `@norejs/esmapp/workspace-react` | Install one host `WorkspaceProvider`, `WorkspaceOutlet` and `WorkspaceOverlayHost` |
+| `@norejs/esmapp/esmapp-react` | Consume an application with `ESMAppProvider`, `ESMApp` and `ESMAppOverlayHost` |
 | `@norejs/esmapp/node` | Serve a Fetch handler over Node HTTP |
 
 [Quickstart](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-quickstart.md) · [Protocol and deployment](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-spec.md) · [Node example](https://github.com/norejs/ESMApp/tree/main/examples/node-host) · [Next.js example](https://github.com/norejs/ESMApp/tree/main/examples/next-host)

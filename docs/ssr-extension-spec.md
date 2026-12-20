@@ -2,7 +2,7 @@
 
 [简体中文](ssr-extension-spec.zh-CN.md)
 
-This specification describes `0.1.0-beta.1`. ESMApp embeds trusted first-party applications. A single application Fetch handler serves SSR fragments, browser assets and business APIs. Hosts own the page shell, entry authorization and browser history. The browser hydrates each workspace in the host document, with the host document's permissions. Application server code runs in the process where its handler is deployed.
+This specification describes `0.1.0-beta.2`. ESMApp embeds trusted first-party applications. A single application Fetch handler serves SSR fragments, browser assets and business APIs. Hosts own the page shell, entry authorization and browser history. The browser hydrates each workspace in the host document, with the host document's permissions. Application server code runs in the process where its handler is deployed.
 
 ## 1. Layers and responsibilities
 

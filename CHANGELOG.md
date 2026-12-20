@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.1.0-beta.1
+## 0.1.0-beta.2
 
+- Add the high-level `ESMAppProvider`, `ESMApp`, and `ESMAppOverlayHost` React facade.
+- Add `createESMAppRoute`, bidirectional host/child URL mapping, and `prepareESMApp` for server adapters.
+- Keep the lower-level fragment and workspace APIs available for custom hosts.
 - Define a v1 contract for SSR fragments, stable entry URLs, browser ESM and resource manifests.
 - Provide one Fetch handler for SSR, static assets and application APIs. Run it independently or mount it in a host process.
 - Add `esmapp init`, `dev`, `build`, `check` and `start` with a React Router 7 Data Mode template.

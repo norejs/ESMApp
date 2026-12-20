@@ -5,6 +5,7 @@ import {
 } from '@norejs/esmapp-contract'
 import { createApp } from '@norejs/esmapp/app'
 import { createRegistry, prepareFragment } from '@norejs/esmapp/server'
+import { createESMAppRoute } from '@norejs/esmapp/route'
 
 const appBase = 'https://apps.example.test/service/catalog/'
 const hostURL = 'https://console.example.test/catalog/products/1?tag=one&sort=price&tag=two'
@@ -24,6 +25,14 @@ test('wire codec preserves route components and rejects malformed paths and coun
   for (const path of ['//', '/products//', '/%2e%2e/admin', '/a%2Fb', '/a%5cb', '/a\\b', '/a b', '/a%zz']) {
     assert.equal(validPath(path, true), false, path)
   }
+})
+
+test('ESMApp route resolver maps the host mount and child address in both directions', () => {
+  const route = createESMAppRoute('/app')
+  assert.deepEqual(route({ direction: 'host-to-child', location: new URL('https://host.test/app/id/1?tab=stock#details'), mountPath: '/app' }),
+    parseAddress('/id/1?tab=stock#details'))
+  assert.deepEqual(route({ direction: 'child-to-host', location: parseAddress('/id/2?tab=stock#details'), mountPath: '/app' }),
+    parseAddress('/app/id/2?tab=stock#details'))
 })
 
 const manifest = {

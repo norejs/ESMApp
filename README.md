@@ -6,14 +6,14 @@ Embed a trusted first-party application as a server-rendered workspace. The appl
 
 ![ESMApp architecture](docs/architecture.en.svg)
 
-[Quickstart](docs/ssr-extension-quickstart.md) · [Published protocol](docs/ssr-extension-spec.md) · [Workspace Integration Spec](docs/workspace-integration-spec.md) · [Illustrated architecture](docs/architecture.en.html) · [Changelog](CHANGELOG.md)
+[Quickstart](docs/ssr-extension-quickstart.md) · [Published protocol](docs/ssr-extension-spec.md) · [ESMApp Integration Spec](docs/esmapp-integration-spec.md) · [Workspace Integration Spec](docs/workspace-integration-spec.md) · [Illustrated architecture](docs/architecture.en.html) · [Changelog](CHANGELOG.md)
 
 ## Create an application from npm
 
 Use Node.js 22.12 or later. The generated catalog uses React Router 7 Data Mode.
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.1 -- esmapp init catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.2 -- esmapp init catalog
 cd catalog
 npm install
 npm run dev
@@ -24,7 +24,7 @@ Open [the product detail](http://127.0.0.1:4173/products/1). The preview uses de
 ## Add ESMApp to a host
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.1
+npm install @norejs/esmapp@0.1.0-beta.2
 ```
 
 Register the public application base and the host path prefix. Use `prepareFragment` to fetch and validate the fragment, then mount it using `FragmentMount` in React or `mountFragment` in a custom host. The application receives scoped request, navigation and asset helpers through `activate(context)`.

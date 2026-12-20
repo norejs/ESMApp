@@ -8,6 +8,7 @@ export interface Registration {
   headers?(request: Request): HeadersInit | Promise<HeadersInit>
   transport?(request: Request): Response | Promise<Response>
   timeoutMs?: number
+  route?(input: { direction: 'host-to-child' | 'child-to-host'; location: ChildAddress | URL; mountPath: string }): ChildAddress
 }
 export class ESMAppError extends Error {
   code: 'not-found' | 'denied' | 'upstream' | 'protocol' | 'timeout' | 'aborted'
@@ -19,6 +20,9 @@ export function createRegistry(): {
   match(url: string | URL): Readonly<Registration> | null
 }
 export function prepareFragment(options: {
-  app: Readonly<Registration>; request: Request; instanceId: string; generation?: number; requestId?: number
+  app: Readonly<Registration>; request: Request; instanceId?: string; generation?: number; requestId?: number; targetAddress?: ChildAddress
 }): Promise<{ kind: 'plan'; plan: MountPlan } | Exclude<RenderOutcome, {kind: 'rendered'}>>
+export function prepareESMApp(options: {
+  app: Readonly<Registration>; request: Request; instanceId?: string; generation?: number; requestId?: number; route?: (input: { direction: 'host-to-child' | 'child-to-host'; location: ChildAddress | URL; mountPath: string }) => ChildAddress
+}): ReturnType<typeof prepareFragment>
 export function escapeJSON(value: unknown): string

@@ -1,12 +1,11 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { WorkspaceOverlayHost, WorkspaceProvider } from '@norejs/esmapp/workspace-react'
-import { WorkspaceOutlet } from '@norejs/esmapp/workspace-react'
+import { ESMApp, ESMAppOverlayHost, ESMAppProvider } from '@norejs/esmapp/esmapp-react'
 
 export default function Workspace({ plan, base }) {
   const [theme, setTheme] = useState('light')
   const context = useMemo(() => ({ locale: 'en', theme }), [theme])
-  return <WorkspaceProvider
+  return <ESMAppProvider
     context={context}
     transport={transport}
     onStatus={status => console.info('[ESMApp workspace]', status)}
@@ -17,10 +16,10 @@ export default function Workspace({ plan, base }) {
         <span>Catalog workspace</span>
         <button type="button" onClick={() => setTheme(value => value === 'light' ? 'dark' : 'light')}>Toggle theme</button>
       </div>
-      <WorkspaceOverlayHost />
-      <WorkspaceOutlet initial={plan} base={base} />
+      <ESMAppOverlayHost />
+      <ESMApp plan={plan} app="catalog" base={base} />
     </div>
-  </WorkspaceProvider>
+  </ESMAppProvider>
 }
 
 function transport(url, options) {
