@@ -10,15 +10,16 @@ A Mosaic Admin trial reported that a Commerce order detail could render on the s
 
 The current reference host shows where the work lives. [`FragmentMount`](../packages/runtime/react.js) creates an overlay container and a default pathname navigation instance. It consumes a plan the host has already prepared. Low-level mounting accepts a `NavigationPort`, `overlayRoot` and `onError`. The high-level React entry accepts `plan`, `base`, `transport`, a stable host context store and lifecycle callbacks. `WorkspaceAppProvider` re-establishes the host projection inside the child's independent React root.
 
-## Proposed setup
+## Implemented setup
 
 Names are illustrative. Keep the generic runtime framework-independent, with a Next.js adapter on the host side and a React Router Data Mode adapter on the child side. Reuse the existing v1 fragment and activation primitives where possible. Review wire compatibility separately if the initial context requires a new protocol field.
 
 ### Host configures one adapter and composes an outlet
 
 ```tsx
-// Proposed server registration. Authentication and service calls stay here.
-const catalog = registerWorkspace({
+// Server registration. Authentication and service calls stay here.
+const registry = createRegistry()
+const catalog = registry.register({
   appId: 'catalog',
   base: '/catalog',
   appBase: configuredCatalogBase,
@@ -26,9 +27,9 @@ const catalog = registerWorkspace({
   transport: catalogTransport,
 })
 
-// The delegated route prepares a serializable plan through the Next adapter.
-const initial = await prepareWorkspace(catalog, request)
-return <WorkspaceOutlet initial={initial} />
+// The delegated route prepares a serializable plan.
+const initial = await prepareFragment({ app: catalog, request, instanceId: 'catalog' })
+return <WorkspaceOutlet initial={initial.kind === 'plan' ? initial.plan : null} base="/catalog" />
 ```
 
 ```tsx
@@ -44,18 +45,24 @@ The host implements its session, entry permissions, service credentials and API 
 ### Child declares its routes once
 
 ```tsx
-// Proposed shared child definition. The adapter composes both entry points.
-export default defineReactRouterWorkspace({
-  routes,
-  Providers: AppProviders,
-})
+// Browser entry. The adapter composes the child router once.
+export function activate(context) {
+  const root = hydrateRoot(context.root,
+    <WorkspaceAppProvider context={context}>
+      <AppUiProvider>
+        <RouterProvider router={router} />
+      </AppUiProvider>
+    </WorkspaceAppProvider>,
+  )
+  return { ready: Promise.resolve(), dispose: () => root.unmount() }
+}
 
-function AppProviders({ children }) {
-  const { locale, theme } = useHostContext()
-  const overlayRoot = useWorkspaceOverlay()
-  return <AppUiProvider locale={locale} theme={theme} overlayRoot={overlayRoot}>
+function AppUiProvider({ children }) {
+  const context = useAppHostContext()
+  const overlayRoot = useAppOverlay()
+  return <UiLibraryProvider locale={context.locale} theme={context.theme} overlayRoot={overlayRoot}>
     {children}
-  </AppUiProvider>
+  </UiLibraryProvider>
 }
 ```
 
