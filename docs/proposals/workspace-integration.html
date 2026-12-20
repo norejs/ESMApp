@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ESMApp 接入架构方案</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: #f3f6f7;
+    --surface: #ffffff;
+    --ink: #142c38;
+    --muted: #415761;
+    --line: #c2d4db;
+    --accent: #006154;
+    --accent-wash: #e4f3ef;
+    --blue: #25578c;
+    --blue-wash: #eaf2fd;
+    --amber: #7c4a00;
+    --amber-wash: #fff2dc;
+    --code: #132835;
+    --code-ink: #f0f6fc;
+  }
+  @media (prefers-color-scheme:dark) {
+    :root {
+      --paper: #101b25;
+      --surface: #182a36;
+      --ink: #edf5f8;
+      --muted: #bfd0d9;
+      --line: #405866;
+      --accent: #9ce7d5;
+      --accent-wash: #213c3a;
+      --blue: #bddeff;
+      --blue-wash: #21364f;
+      --amber: #ffda99;
+      --amber-wash: #372e23;
+    }
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.7 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif }
+  header, main, footer { width: min(100% - 3rem, 70rem); margin: 0 auto }
+  header { padding: 4rem 0 2.5rem }
+  h1, h2, h3 { margin: 0 0 .8rem; line-height: 1.25 }
+  h1 { max-width: 22ch; font-size: clamp(2.4rem, 6vw, 4.85rem); letter-spacing: -.045em }
+  h2 { font-size: clamp(1.45rem, 3vw, 2.05rem); letter-spacing: -.02em }
+  h3 { font-size: 1.05rem }
+  p { margin: .6rem 0 }
+  .intro { max-width: 47rem; font-size: clamp(1.05rem, 2vw, 1.23rem); color: var(--muted) }
+  .status { max-width: max-content; padding: .23rem .72rem; margin-bottom: .9rem; border-radius: 4px; background: var(--blue-wash); color: var(--blue); font-size: .85rem; font-weight: 700 }
+  nav { margin-top: 1.4rem; display: flex; flex-wrap: wrap; gap: .52rem 1.15rem }
+  a { color: var(--accent); text-underline-offset: .18em }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+  section { border-top: 1px solid var(--line); padding: 2rem 0 }
+  section:target h2 { color: var(--accent) }
+  code { font: .9em ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere }
+  pre { min-width: 0; overflow: auto; padding: 1rem; border-radius: 8px; background: var(--code); color: var(--code-ink); line-height: 1.55 }
+  pre code { overflow-wrap: normal }
+  figure { margin: 1rem 0 }
+  figcaption, .muted { color: var(--muted); font-size: .93rem }
+  .panel { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 1rem 1.15rem }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .85rem }
+  .diagram { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1.6rem }
+  .diagram article { position: relative }
+  .diagram article + article::before { content: "→"; position: absolute; inset: 1rem auto auto -1.4rem; color: var(--accent); font-size: 1.12rem; font-weight: 800 }
+  .diagram h3 { color: var(--blue) }
+  .diagram .sdk { background: var(--accent-wash) }
+  .diagram .sdk h3 { color: var(--accent) }
+  .diagram p { font-size: .94rem }
+  .rail { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 2.35fr); list-style: none; padding: 0; margin: 1rem 0; gap: .4rem }
+  .rail li { display: contents }
+  .rail .who { font-weight: 700; background: var(--blue-wash); color: var(--blue); padding: .55rem .72rem; border-radius: 6px; align-self: stretch }
+  .rail .what { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .52rem .75rem }
+  .layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: .8rem }
+  .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); margin-top: 1rem }
+  table { width: 100%; border-collapse: collapse; font-size: .93rem; text-align: left }
+  thead { color: var(--blue); background: var(--blue-wash) }
+  td, th { vertical-align: top; padding: .65rem .8rem }
+  tbody tr + tr { border-top: 1px solid var(--line) }
+  .note { margin-top: .9rem; border-left: 3px solid var(--accent); background: var(--accent-wash); border-radius: 4px; padding: .65rem .85rem }
+  .open { border-color: var(--amber); background: var(--amber-wash) }
+  details { margin-top: .75rem }
+  summary { color: var(--accent); cursor: pointer; font-weight: 650 }
+  li + li { margin-top: .25rem }
+  .rail li + li { margin: 0 }
+  footer { padding: 1.4rem 0 2.4rem; border-top: 1px solid var(--line); font-size: .92rem; color: var(--muted) }
+  footer ul { padding-left: 1.2rem }
+  @media (max-width: 45rem) {
+    header, main, footer { width: calc(100% - 2rem) }
+    header { padding: 2.2rem 0 1.5rem }
+    .grid, .diagram, .layout { grid-template-columns: minmax(0,1fr) }
+    .diagram { gap: 1.4rem }
+    .diagram article + article::before { content: "↓"; inset: -1.5rem auto auto 1rem }
+    .rail { grid-template-columns: minmax(0,1fr); gap: .27rem }
+    .rail .what { margin-bottom: .45rem }
+    td, th { padding: .5rem; overflow-wrap: anywhere }
+  }
+  @media print {
+    body { background: white; color: black }
+    header, main, footer { width: 100% }
+    header { padding-top: 0 }
+    figure, pre, .panel { break-inside: avoid }
+    nav { display: none }
+  }
+</style>
+</head>
+<body>
+<header>
+  <p class="status">架构评审稿 · 接口名为提案</p>
+  <h1>ESMApp 接入架构</h1>
+  <p class="intro">宿主在应用外壳接一次，子应用在入口接一次。业务页面沿用 React Router、组件库和领域 API。ESMApp 统一负责首屏组合、顶层地址同步、状态投影、实例弹层和失败恢复。</p>
+  <nav aria-label="报告目录">
+    <a href="#architecture">架构</a><a href="#integration">接入代码</a><a href="#sequence">渲染时序</a><a href="#routing">路由和实例</a><a href="#context">共享状态和弹层</a><a href="#diagnostics">故障恢复</a><a href="#acceptance">验证与试点</a>
+  </nav>
+</header>
+<main>
+  <section id="architecture">
+    <h2>宿主和子应用各自拥有 React 根</h2>
+    <p>Mosaic Admin 的试点已经跑通过订单详情 SSR、激活和宿主弹层。反馈集中在重复编写的导航、挂载、清理和诊断。下面的边界将这些接线收敛到通用适配器。</p>
+    <figure>
+      <div class="diagram" aria-label="宿主、ESMApp 和子应用的依赖与调用关系">
+        <article class="panel">
+          <h3>宿主 · Next.js</h3>
+          <p><strong>服务端</strong>登记应用、检查入口权限、请求片段。</p>
+          <p><strong>客户端</strong>在共享布局提供路由端口和弹层位置，在工作区放置 Outlet。</p>
+        </article>
+        <article class="panel sdk">
+          <h3>ESMApp · 通用运行时</h3>
+          <p><strong>底层契约</strong>目标、片段、资源、快照与激活入口。</p>
+          <p><strong>实例控制</strong>验证计划、管理导航和上下文、装载与销毁、报告阶段。</p>
+        </article>
+        <article class="panel">
+          <h3>子应用 · React Router</h3>
+          <p><strong>服务端</strong>执行业务 loader，生成 HTML 和业务快照。</p>
+          <p><strong>客户端</strong>复用 SSR 节点，在自己的 React 树中提供宿主上下文。</p>
+        </article>
+      </div>
+      <figcaption>宿主发起片段查询和激活。子应用回传片段和资源明细，交互后通过 SDK 端口接入宿主路由、请求与事件。Next.js 和 React Router 适配器分别依赖通用契约。</figcaption>
+    </figure>
+    <p class="note">浏览器中的子应用代码运行在宿主页面权限下，接入范围限定为可信第一方应用。宿主管入口，业务后端继续校验每次操作的权限和范围。 <a href="../ssr-extension-spec.md#assets-styles-and-trust">现有信任契约</a></p>
+  </section>
+
+  <section id="integration">
+    <h2>开发者写什么</h2>
+    <div class="grid">
+      <article class="panel">
+        <h3>宿主登记应用，布局统一接路由</h3>
+        <pre tabindex="0" aria-label="宿主接入伪代码"><code>// 伪代码 · 宿主服务端
+const app = registerWorkspace({
+  appId: 'catalog',
+  base: '/catalog',
+  appBase: config.catalogBase,
+  authorize: canOpenCatalog,
+  headers: catalogServiceCredentials,
+})
+
+const initial = await prepareWorkspace(app, request)
+return &lt;WorkspaceOutlet initial={initial} /&gt;
+
+// 伪代码 · Admin 的共享客户端布局
+&lt;WorkspaceProvider
+  navigation={nextNavigation}
+  requestTransport={adminBff}
+  onStatus={reportWorkspaceStatus}
+&gt;
+  {children}
+  &lt;WorkspaceOverlayHost /&gt;
+&lt;/WorkspaceProvider&gt;</code></pre>
+        <p>登记和凭据保留在服务端。Outlet 接收可序列化的首屏计划。浏览器侧按通用规则将请求转给已授权的 Admin BFF。</p>
+      </article>
+      <article class="panel">
+        <h3>子应用声明路由和组件库适配</h3>
+        <pre tabindex="0" aria-label="子应用接入伪代码"><code>// 伪代码 · 子应用入口
+export default defineReactRouterWorkspace({
+  routes,
+  Providers: AppProviders,
+})
+
+function AppProviders({ children }) {
+  const { locale, theme } = useHostContext()
+  const overlayRoot = useWorkspaceOverlay()
+
+  return (
+    &lt;AppUiProvider
+      locale={locale}
+      theme={theme}
+      overlayRoot={overlayRoot}
+    &gt;
+      {children}
+    &lt;/AppUiProvider&gt;
+  )
+}</code></pre>
+        <p>入口适配器用同一份配置组合服务端渲染和浏览器激活。高阶组件可作为内部实现。应用有业务事件时，用实例级 SDK 发出明确通知。</p>
+      </article>
+    </div>
+    <p>业务页面继续写路由、表单和业务数据。组件通过 Hook 读取上下文，loader 和 action 从路由适配器取得请求级服务。当前 npm 版本仍用 <code>prepareFragment</code>、<code>FragmentMount</code> 和 <code>activate(context)</code> 等入口。 <a href="workspace-integration.md">接口提案原文</a></p>
+  </section>
+
+  <section id="sequence">
+    <h2>深链如何变成可交互页面</h2>
+    <ol class="rail" aria-label="打开商品详情的执行顺序">
+      <li><span class="who">浏览器 → Admin</span><span class="what">打开 <code>/catalog/products/42?tag=one&amp;tag=two#stock</code>。宿主按路径前缀找到注册项。</span></li>
+      <li><span class="who">Admin → 子服务</span><span class="what">授权后请求片段，携带应用、实例、目标地址和可用于首屏的语言快照。普通文档请求不携带 hash。</span></li>
+      <li><span class="who">子服务 → Admin</span><span class="what">业务授权和 loader 完成后，返回 HTML、数据快照以及该版本的 ESM 和 CSS 引用。</span></li>
+      <li><span class="who">Admin → 浏览器</span><span class="what">输出外壳与右侧工作区。浏览器加载同一构建的资源，ESMApp 检查当前计划并调用 <code>activate(context)</code>。</span></li>
+      <li><span class="who">子应用 → 工作区</span><span class="what">用相同快照执行 <code>hydrateRoot</code> 保留原节点。适配器接上宿主地址、浏览器 hash、状态和实例弹层。</span></li>
+      <li><span class="who">用户 → 业务 API</span><span class="what">后续导航运行子路由的 loader。保存由业务 API 确认。切走时释放旧根、订阅、请求和实例弹层。</span></li>
+    </ol>
+  </section>
+
+  <section id="routing">
+    <h2>顶层历史归宿主，普通导航复用实例</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="各种路由与状态变化的实例行为">
+      <table>
+        <thead><tr><th scope="col">触发</th><th scope="col">框架动作</th><th scope="col">工作区结果</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">列表 → 详情</th><td>用标准路由生成带 <code>basename</code> 的宿主链接。适配器将已提交的子地址同步给宿主。</td><td>一次浏览器历史变化，复用旧 React 根，目标 loader 取数一次。</td></tr>
+          <tr><th scope="row">后退、前进</th><td>订阅宿主地址，向子路由回放，屏蔽回写。</td><td>恢复子页面，保留 query 顺序和 hash。</td></tr>
+          <tr><th scope="row">直达、新标签、刷新</th><td>沿真实链接访问宿主。重新鉴权并请求匹配的 SSR 片段。</td><td>新文档原位激活，从浏览器地址恢复 hash。</td></tr>
+          <tr><th scope="row">同址语言切换</th><td>当语言影响 SSR 时，为同一目标生成新快照。</td><td>新计划提交时替换旧挂载。主题变化只更新投影。</td></tr>
+          <tr><th scope="row">切走或会话失效</th><td>终止当前挂载。后续计划重新检查权限。</td><td>挂起请求取消，迟到结果丢弃，实例资源清理。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>控制器以实例和请求代次判断计划是否仍有效。宿主组件重渲染、回调引用变化和主题更新留在同一个挂载。新计划获准提交时，再释放旧 React 根及其资源。</p>
+    <p class="note open"><strong>路由验证门槛。</strong> 标准 <code>Link</code> 已实测生成正确的宿主深链。完整的 Next.js 往返同步还需验证重定向、路由阻止、<code>replace</code> 和 <code>navigate(-1)</code>。若公共 API 无法保留某项语义，将例外收在路由适配器，并记录受影响的用法。 <a href="https://reactrouter.com/api/data-routers/createMemoryRouter">React Router 公共接口</a> · <a href="https://nextjs.org/docs/app/getting-started/linking-and-navigating#native-history-api">Next.js 历史 API</a></p>
+  </section>
+
+  <section id="context">
+    <h2>状态跨根传递，Portal 保留子应用上下文</h2>
+    <figure>
+      <div class="diagram" aria-label="共享状态从宿主投影到子应用和 Portal">
+        <article class="panel"><h3>宿主快照</h3><p>发布应用可见的语言、主题与展示配置。隔离业务数据和服务凭据。</p></article>
+        <article class="panel sdk"><h3>实例订阅</h3><p>同一初始快照用于 SSR 和 hydration。激活后 <code>useSyncExternalStore</code> 订阅当前值。</p></article>
+        <article class="panel"><h3>子应用 Provider</h3><p>页面和弹层共享 Context。卸载解除订阅。业务事件由应用声明，按实例传回宿主。</p></article>
+      </div>
+      <figcaption>Context 沿 React 树工作。宿主和子应用之间由 SDK 传递快照与订阅，子应用入口在自己的 React 根中重新提供 Context。</figcaption>
+    </figure>
+    <div class="layout">
+      <article class="panel"><h3>React 树决定状态和事件</h3><p>Dialog 与嵌套 Select 都由子应用 React 树渲染，保有业务状态、事件和主题 Context。业务代码使用现有 UI 组件。</p></article>
+      <article class="panel"><h3>DOM 容器决定显示位置</h3><p>宿主声明外层目标，ESMApp 分配实例子容器。应用入口适配一次 Dialog、Select 和 Popover。主题 CSS 变量应覆盖实际容器，关闭和离开页面时检查焦点及滚动锁。</p></article>
+    </div>
+    <p>保存完成可以通过诸如 <code>record.saved</code> 的业务事件通知宿主刷新。框架提供统一投递，业务决定事件语义，业务 API 结果才是写入依据。 <a href="https://react.dev/reference/react/useSyncExternalStore">React 状态订阅</a> · <a href="https://react.dev/reference/react-dom/createPortal">React Portal</a></p>
+  </section>
+
+  <section id="diagnostics">
+    <h2>失败定位到阶段，重试留在工作区</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="加载失败阶段与恢复方式">
+      <table>
+        <thead><tr><th scope="col">阶段</th><th scope="col">诊断</th><th scope="col">恢复方式</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">首屏片段</th><td>入口拒绝、超时、上游失败、协议或目标不匹配。</td><td>拒绝时显示权限反馈。可恢复失败重新请求当前片段。</td></tr>
+          <tr><th scope="row">CSS 或 ESM</th><td>分别标记样式加载失败、模块导入失败。记录浏览器实际提供的信息。</td><td>重取计划，必要时提供文档重载。Admin 导航保留。</td></tr>
+          <tr><th scope="row">激活与 hydration</th><td>区分可恢复的 React 报告、激活失败和未捕获错误。</td><td>按适配器策略确认 ready 或释放失败挂载，避免重复报错及迟到的 ready。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">建议统一报告 <code>stage</code>、<code>code</code>、<code>appId</code>、<code>instanceId</code>、<code>requestId</code> 及可用的脱敏资源 URL。ESM 导入拒绝可能不给出下游分包、HTTP 状态或 CSP 原因。挂载控制器管理异步阶段，React 错误回调补充渲染证据。 <a href="https://react.dev/reference/react-dom/client/hydrateRoot">React hydration 回调</a></p>
+  </section>
+
+  <section id="acceptance">
+    <h2>用第二个应用检验通用性</h2>
+    <div class="grid">
+      <article class="panel">
+        <h3>原理已经验证</h3>
+        <ul>
+          <li>Chromium 与 WebKit 的独立探针保留 SSR 节点，激活后读到实时快照，卸载解除订阅。</li>
+          <li>Portal 保留来源树 Context，嵌套在宿主 DOM 内的独立 React 根仍读自己的默认 Context。</li>
+          <li>标准 React Router 链接生成宿主深链，简单内存导航只执行一次 loader。</li>
+        </ul>
+      </article>
+      <article class="panel">
+        <h3>发布接口前验证</h3>
+        <ul>
+          <li>Next.js 生产宿主验证列表、详情、深链、历史和同址换语言。</li>
+          <li>Dialog 与嵌套 Select 验证主题、键盘、焦点返回和关闭清理。</li>
+          <li>拦截 ESM 或 CSS，验证分阶段错误、重试和迟到结果处理。</li>
+          <li>接入第二个应用，只新增登记和合规入口，覆盖 React Strict Mode。</li>
+        </ul>
+      </article>
+    </div>
+    <details>
+      <summary>通用示例验收后进入 Commerce</summary>
+      <p>在独立入口验证商品编辑与元数据保存、旧订单链接与履约、支付连接、应用设置和版本回滚。现有 Commerce 菜单继续使用恢复后的 iframe，直到同一套工作区通过完整验收。</p>
+    </details>
+  </section>
+</main>
+<footer>
+  <strong>出处</strong>
+  <ul>
+    <li><a href="workspace-integration.md">ESMApp 接入接口提案</a> · <a href="../ssr-extension-spec.md">已发布 v1 契约</a></li>
+    <li><a href="../../packages/runtime/react.js">现有 FragmentMount 实现</a> · <a href="../../packages/build/template/src/entry.client.jsx">商品应用激活入口</a></li>
+  </ul>
+</footer>
+</body>
+</html>
