@@ -7,7 +7,7 @@ Use Node.js 22.12 or later. This guide uses the published npm packages. The refe
 ## 1. Create an application
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.3 -- esmapp init catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.4 -- esmapp init catalog
 cd catalog
 npm install
 npm run dev
@@ -53,7 +53,7 @@ The host uses a stable application URL. Each response identifies its `appVersion
 In the host project, install the runtime from npm. A React host uses its existing React 19 installation.
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.3
+npm install @norejs/esmapp@0.1.0-beta.4
 ```
 
 The server adapter prepares the current request. The React facade consumes the resulting plan.

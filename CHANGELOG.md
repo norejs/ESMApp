@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.4
+
+- Add the framework-neutral `HostNavigationPort` and `createHostNavigationPort` for stale-plan reconciliation across host routers.
+- Add `NextESMApp` as a Next.js client adapter. It preserves raw query ordering, treats browser-only hashes correctly and keeps child history updates inside the active workspace.
+- Publish the complete ESMApp package set with the beta.4 installation examples.
+
 ## 0.1.0-beta.3
 
 - Add the framework-neutral Next.js request adapter with `createNextESMAppRequest` and `prepareNextESMApp`.
