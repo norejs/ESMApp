@@ -48,6 +48,7 @@ export interface FragmentV1 {
   appVersion: string
   html: string
   snapshot: JSONValue
+  hostContext?: JSONValue
   browser: BrowserResources
 }
 
@@ -58,6 +59,7 @@ export interface RenderInput {
   assetBase: string
   href(address: ChildAddress): string
   signal: AbortSignal
+  hostContext?: JSONValue
 }
 
 export type RenderOutcome =
@@ -74,6 +76,9 @@ export interface ActivationContext {
   root: HTMLElement
   overlayRoot?: HTMLElement
   snapshot: JSONValue
+  hostContext: JSONValue
+  getHostContext(): JSONValue
+  subscribeHostContext(listener: () => void): () => void
   identifierPrefix: string
   signal: AbortSignal
   location: Pick<NavigationPort, 'getSnapshot' | 'subscribe'>
@@ -81,7 +86,7 @@ export interface ActivationContext {
   href(to: ChildAddress): string
   asset(path: string): string
   request(path: string, options?: RequestInit): Promise<Response>
-  reportError(error: unknown): void
+  reportError(error: unknown, options?: { stage?: 'hydration' | 'activation'; recoverable?: boolean; retry?: 'same-plan' | 'refetch' | 'reload' | 'none' }): void
 }
 
 export interface BrowserEntryV1 {

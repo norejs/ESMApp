@@ -8,3 +8,10 @@ nav a { display: block; padding: .55rem .75rem; color: #176b59; border-radius: .
 nav a:hover { background: #e3f1ee; }
 .content { min-width: 0; }
 .overview { padding: 1.5rem; }
+.workspace-theme { min-height: 100%; transition: background .15s, color .15s; }
+.workspace-theme-light { background: #f8faf9; color: #173033; }
+.workspace-theme-dark { background: #172522; color: #e4f0ec; }
+.workspace-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem 1.5rem; border-bottom: 1px solid #d4e3de; font-size: .9rem; }
+.workspace-theme-dark .workspace-toolbar { border-color: #3a5550; }
+.workspace-toolbar button { border: 1px solid currentColor; border-radius: .4rem; padding: .35rem .65rem; background: transparent; color: inherit; cursor: pointer; }
+[data-esmapp-overlay-host] { position: relative; z-index: 20; }

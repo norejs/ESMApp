@@ -20,13 +20,13 @@ export function childAddress(url, base) {
 export function createRegistry() {
   const apps = new Map()
   return {
-    register({ appId, base, appBase, authorize, headers, transport, timeoutMs = 5000 }) {
+    register({ appId, base, appBase, authorize, context, headers, transport, timeoutMs = 5000 }) {
       base = mountPath(base)
       if (!validId(appId) || typeof authorize !== 'function' || apps.has(base)
         || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000) {
         throw new TypeError('Invalid or duplicate ESMApp registration')
       }
-      const app = Object.freeze({ appId, base, appBase: appBaseURL(appBase).href, authorize, headers, transport, timeoutMs })
+      const app = Object.freeze({ appId, base, appBase: appBaseURL(appBase).href, authorize, context, headers, transport, timeoutMs })
       apps.set(base, app)
       return app
     },
@@ -59,8 +59,19 @@ export async function prepareFragment({ app, request, instanceId, generation = 1
   try {
     return await withSignal(async () => {
       if (!(await app.authorize(request))) throw new ESMAppError('denied')
+      const hostContext = await app.context?.(request)
       const headers = new Headers(await app.headers?.(request))
       headers.set('Accept', 'application/json')
+      if (hostContext !== undefined) {
+        let encoded
+        try {
+          encoded = Buffer.from(JSON.stringify(hostContext)).toString('base64url')
+        } catch (cause) {
+          throw new ESMAppError('protocol', cause)
+        }
+        if (encoded.length > 32_768) throw new ESMAppError('protocol')
+        headers.set('X-ESMApp-Host-Context', encoded)
+      }
       signal.throwIfAborted()
       const response = await (app.transport ?? fetch)(new Request(url, { headers, signal, redirect: 'manual' }))
       if (response.status === 401 || response.status === 403) throw new ESMAppError('denied')

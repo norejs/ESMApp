@@ -37,10 +37,11 @@ test('app supplies its own fragment and public assets, and authorizes business t
     base: appBase, manifest,
     readAsset: async () => 'export function activate() {}',
     authorize: request => request.headers.get('x-example') ? { subjectId: 'member', claims: {} } : null,
-    render({ target, href, identifierPrefix }) {
+    render({ target, href, identifierPrefix, hostContext }) {
       assert.equal(target.address.search, '?tag=one&sort=price&tag=two')
       assert.equal(href(target.address), '/catalog/products/1?tag=one&sort=price&tag=two')
       assert.equal(identifierPrefix, 'esmapp-main-')
+      assert.deepEqual(hostContext, { locale: 'en', theme: 'light' })
       return { kind: 'rendered', html: '<p>Catalog</p>', snapshot: { stock: 10 } }
     },
     api: ({ path }) => Response.json({ path }),
@@ -48,12 +49,14 @@ test('app supplies its own fragment and public assets, and authorizes business t
   const registry = createRegistry()
   const app = registry.register({
     base: '/catalog', appId: 'catalog', appBase, authorize: () => true,
+    context: () => ({ locale: 'en', theme: 'light' }),
     headers: () => ({ 'x-example': 'identity' }), transport: service.fetch,
   })
   assert.equal(registry.match('https://console.example.test/catalogue'), null)
   const result = await prepareFragment({ app, request: new Request(hostURL), instanceId: 'main' })
   assert.equal(result.kind, 'plan')
   assert.equal(result.plan.browser.entry, appBase + '_esmapp/assets/' + manifest.clientEntry)
+  assert.deepEqual(result.plan.fragment.hostContext, { locale: 'en', theme: 'light' })
   const publicAsset = await service.fetch(new Request(result.plan.browser.entry, { method: 'HEAD' }))
   assert.equal(publicAsset.status, 200)
   assert.equal(publicAsset.headers.get('Access-Control-Allow-Origin'), '*')

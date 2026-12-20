@@ -1,7 +1,45 @@
 'use client'
 
-import { createElement, useEffect, useRef, useState } from 'react'
+import { createContext, createElement, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { bootFragment } from './client.js'
+
+const AppHostContext = createContext(null)
+const AppOverlayContext = createContext(null)
+const noopSubscribe = () => () => {}
+
+/**
+ * Re-establishes the host projection inside the child application's React tree.
+ * The host and child use separate roots, so DOM nesting alone cannot carry Context.
+ */
+export function WorkspaceAppProvider({ context, hostContext, overlayRoot, children }) {
+  const initial = hostContext ?? context?.hostContext ?? null
+  const subscribe = context?.subscribeHostContext ?? noopSubscribe
+  const getSnapshot = context?.getHostContext ?? (() => initial)
+  const value = useSyncExternalStore(subscribe, getSnapshot, () => initial)
+  return createElement(AppHostContext.Provider, { value },
+    createElement(AppOverlayContext.Provider, { value: overlayRoot ?? context?.overlayRoot ?? null }, children))
+}
+
+export function useAppHostContext() {
+  return useContext(AppHostContext)
+}
+
+export function useAppOverlay() {
+  return useContext(AppOverlayContext)
+}
+
+/**
+ * Portals are enabled after the first child render. This keeps the server HTML
+ * and the first hydration render identical before moving the subtree to the
+ * host-owned overlay target.
+ */
+export function WorkspacePortal({ children }) {
+  const target = useAppOverlay()
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
+  return target && ready ? createPortal(children, target) : children
+}
 
 // The opaque HTML belongs to the child after activation. Keep this as a
 // separate component from loading status so React does not rewrite child DOM.
@@ -14,26 +52,38 @@ function Workspace({ plan, workspaceRef }) {
   })
 }
 
-function Instance({ plan, base, transport }) {
+function Instance({ plan, planKey, base, transport, navigation, hostContext, overlayRoot: externalOverlay,
+  activationReady = true, onStatus, onDiagnostic, renderStatus }) {
   const root = useRef(null)
   const overlays = useRef(null)
-  const status = useRef(null)
+  const statusNode = useRef(null)
+  const planRef = useRef(plan)
+  planRef.current = plan
   const [attempt, retry] = useState(0)
+  const [statusState, setStatusState] = useState({ phase: 'loading' })
   useEffect(() => {
+    if (!activationReady) return undefined
     const workspace = root.current
-    const html = plan.fragment.html
-    status.current.hidden = true
-    const dispose = bootFragment({ plan, base, root: workspace, status: status.current, overlayRoot: overlays.current, transport })
+    const currentPlan = planRef.current
+    const html = currentPlan.fragment.html
+    if (statusNode.current) statusNode.current.hidden = true
+    const dispose = bootFragment({
+      plan: currentPlan, base, root: workspace, status: statusNode.current,
+      overlayRoot: externalOverlay ?? overlays.current, navigation, hostContext, transport,
+      onStatus(next) { setStatusState(next); onStatus?.(next) }, onDiagnostic,
+    })
     return () => {
       dispose()
       // React Strict Mode may immediately run setup again using this node.
       workspace.innerHTML = html
     }
-  }, [plan, base, transport, attempt])
+  }, [planKey, base, transport, navigation, hostContext, externalOverlay, activationReady, attempt])
+  const statusView = renderStatus?.(statusState, () => retry(value => value + 1))
   return createElement('section', null,
-    createElement(Workspace, { workspaceRef: root, plan }),
-    createElement('div', { ref: overlays }),
-    createElement('p', { ref: status, hidden: true, role: 'alert' },
+    createElement(Workspace, { workspaceRef: root, plan: planRef.current }),
+    createElement('div', { ref: overlays, 'data-esmapp-local-overlay': '' }),
+    statusView,
+    createElement('p', { ref: statusNode, hidden: statusState.phase !== 'failed', role: 'alert' },
       'The workspace could not start. ',
       createElement('button', { type: 'button', onClick: () => retry(value => value + 1) }, 'Retry activation'),
       ' ', createElement('a', { href: '' }, 'Reload workspace')),
@@ -42,6 +92,6 @@ function Instance({ plan, base, transport }) {
 
 export function FragmentMount(props) {
   const { target, appVersion } = props.plan.fragment
-  const key = JSON.stringify([target, appVersion, props.plan.browser.entry])
-  return createElement(Instance, { ...props, key })
+  const planKey = JSON.stringify([target, appVersion, props.plan.browser.entry])
+  return createElement(Instance, { ...props, planKey, key: planKey })
 }

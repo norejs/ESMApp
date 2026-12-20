@@ -7,8 +7,11 @@ export interface MountOptions {
   navigation: NavigationPort
   overlayRoot?: HTMLElement
   transport?: RequestTransport
+  hostContext?: { getSnapshot(): unknown; subscribe(listener: () => void): () => void }
   onError?(error: unknown): void
+  onStatus?(status: { phase: string; code?: string }): void
+  onDiagnostic?(diagnostic: unknown): void
   timeoutMs?: number
 }
 export function mountFragment(options: MountOptions): { ready: Promise<void>; dispose(reason?: unknown): void }
-export function bootFragment(options: Omit<MountOptions, 'navigation' | 'timeoutMs'> & { base: string; status: HTMLElement }): () => void
+export function bootFragment(options: Omit<MountOptions, 'navigation' | 'timeoutMs'> & { base: string; status: HTMLElement; navigation?: NavigationPort }): () => void

@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server'
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router'
 import { mountHref, parseAddress } from '@norejs/esmapp-contract'
 import { createRegistry, escapeJSON, prepareFragment } from '@norejs/esmapp/server'
+import { WorkspaceAppProvider } from '@norejs/esmapp/react'
 import { routes } from './routes.jsx'
 
 const products = new Map([
@@ -47,7 +48,7 @@ export async function api({ request, path, principal }) {
   }
 }
 
-export async function render({ target, href, identifierPrefix, assetBase, signal }) {
+export async function render({ target, href, identifierPrefix, assetBase, hostContext, signal }) {
   const address = target.address.pathname + target.address.search
   const router = createStaticHandler(routes({ read, host: { href }, assetBase }))
   const context = await router.query(new Request('http://esmapp.internal' + address, { signal }))
@@ -61,7 +62,9 @@ export async function render({ target, href, identifierPrefix, assetBase, signal
   if (context.statusCode !== 200) throw new Error('Catalog failed to render')
   return {
     kind: 'rendered',
-    html: renderToString(<StaticRouterProvider router={createStaticRouter(router.dataRoutes, context)} context={context} hydrate={false}/>, { identifierPrefix }),
+    html: renderToString(<WorkspaceAppProvider hostContext={hostContext}>
+      <StaticRouterProvider router={createStaticRouter(router.dataRoutes, context)} context={context} hydrate={false}/>
+    </WorkspaceAppProvider>, { identifierPrefix }),
     snapshot: { loaderData: context.loaderData },
   }
 }
@@ -72,6 +75,7 @@ export function createStandalone({ base, manifest }) {
     const app = createRegistry().register({
       appId: manifest.appId, base: mount, appBase: base,
       authorize: () => Boolean(authorize(request)),
+      context: () => ({ locale: 'en', theme: 'light' }),
       headers: () => ({ 'x-demo-key': request.headers.get('x-demo-key') ?? '', 'x-demo-role': request.headers.get('x-demo-role') ?? '' }),
       transport: input => fragment(input, new URL(input.url)),
     })

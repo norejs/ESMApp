@@ -15,5 +15,6 @@
 .esmapp-catalog input, .esmapp-catalog button { font: inherit; padding: .55rem .75rem; border-radius: .45rem; border: 1px solid #afc9c5; }
 .esmapp-catalog button { background: #176b59; color: white; margin: .35rem; cursor: pointer; }
 .esmapp-catalog dialog { max-width: min(26rem, 85vw); border: 0; border-radius: .8rem; box-shadow: 0 16px 90px #18282a50; }
+.esmapp-catalog.esmapp-overlay { color: var(--catalog-ink); }
 .esmapp-catalog dialog::backdrop { background: #162d33a8; }
 .esmapp-catalog [role="status"] { color: var(--catalog-muted); }

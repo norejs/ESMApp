@@ -7,7 +7,7 @@
 ## 1. 用 npm 创建应用
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.0 -- esmapp init catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.1 -- esmapp init catalog
 cd catalog
 npm install
 npm run dev
@@ -57,7 +57,7 @@ npm start -- --port 4173
 在宿主项目安装运行时。
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.0
+npm install @norejs/esmapp@0.1.0-beta.1
 ```
 
 服务端注册子应用。真实集成应使用应用自己的会话以及可在应用服务器端验证的服务间身份。
@@ -71,6 +71,7 @@ const catalog = registry.register({
   base: '/catalog',
   appBase: 'https://apps.example.com/catalog/',
   authorize: request => canAccessCatalog(request),
+  context: request => ({ locale: localeFor(request), theme: 'light' }),
   headers: request => catalogServiceCredentials(request),
 })
 
@@ -81,4 +82,4 @@ const result = await prepareFragment({
 })
 ```
 
-遇到 `plan` 时，React 宿主交给 `FragmentMount`，并通过浏览器端模块提供业务请求 transport。原生宿主在工作区输出 `plan.fragment.html`，为根设置 `data-esmapp-instance`，再用 `bootFragment` 或 `mountFragment` 激活。宿主处理 not-found、redirect 和服务错误。产品环境要替换示例权限与内存数据，并针对实际身份、域名、CSP 和切版流程完成联验。 [Node 宿主源码](../examples/node-host/host.mjs) · [Next.js 宿主源码](../examples/next-host/app/catalog/[[...path]]/page.jsx) · [完整规范](ssr-extension-spec.zh-CN.md)
+遇到 `plan` 时，React 宿主把同一个可序列化上下文传给 `WorkspaceProvider`，用 `WorkspaceOverlayHost` 创建统一弹层根，再交给 `WorkspaceOutlet`。业务应用入口用 `WorkspaceAppProvider` 和 `WorkspacePortal` 一次接入，页面继续使用原来的路由和组件。原生宿主在工作区输出 `plan.fragment.html`，为根设置 `data-esmapp-instance`，再用 `bootFragment` 或 `mountFragment` 激活。宿主处理 not-found、redirect 和服务错误。产品环境要替换示例权限与内存数据，并针对实际身份、域名、CSP 和切版流程完成联验。 [Node 宿主源码](../examples/node-host/host.mjs) · [Next.js 宿主源码](../examples/next-host/app/catalog/[[...path]]/page.jsx) · [完整规范](ssr-extension-spec.zh-CN.md)

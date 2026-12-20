@@ -7,7 +7,7 @@ Use Node.js 22.12 or later. This guide uses the published npm packages. The refe
 ## 1. Create an application
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.0 -- esmapp init catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.1 -- esmapp init catalog
 cd catalog
 npm install
 npm run dev
@@ -53,7 +53,7 @@ The host uses a stable application URL. Each response identifies its `appVersion
 In the host project, install the runtime from npm. A React host uses its existing React 19 installation.
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.0
+npm install @norejs/esmapp@0.1.0-beta.1
 ```
 
 Register the application on the server. Connect the authorization and credential callbacks to your own session and service identity.
@@ -67,6 +67,7 @@ const catalog = registry.register({
   base: '/catalog',
   appBase: 'https://apps.example.com/catalog/',
   authorize: request => canAccessCatalog(request),
+  context: request => ({ locale: localeFor(request), theme: 'light' }),
   headers: request => catalogServiceCredentials(request),
 })
 
@@ -77,6 +78,6 @@ const result = await prepareFragment({
 })
 ```
 
-When `result.kind === 'plan'`, render the plan with `FragmentMount` from `@norejs/esmapp/react`. Pass a browser-side `transport` if business requests need to go through the host's authenticated API. In a custom host, output `plan.fragment.html` into an element with `data-esmapp-instance` and activate it with `bootFragment` or `mountFragment` from `@norejs/esmapp/client`. Handle redirects, missing routes and errors in the host shell.
+When `result.kind === 'plan'`, a React host can render it with `WorkspaceOutlet` inside one `WorkspaceProvider` and one `WorkspaceOverlayHost` from `@norejs/esmapp/workspace-react`. Pass a browser-side `transport` if business requests need to go through the host's authenticated API. The provider context should be the same serializable value returned by the registration callback. In a custom host, output `plan.fragment.html` into an element with `data-esmapp-instance` and activate it with `bootFragment` or `mountFragment` from `@norejs/esmapp/client`. Handle redirects, missing routes and errors in the host shell.
 
 The host checks entry access. The application checks business permissions and verifies the service identity. Validate both with the actual deployment's HTTPS, CSP, session and rollback policies. [Node host](../examples/node-host/host.mjs) · [Next.js host](../examples/next-host/) · [Protocol specification](ssr-extension-spec.md)

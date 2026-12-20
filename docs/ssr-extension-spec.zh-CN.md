@@ -4,7 +4,7 @@
 
 ESMApp 面向可信第一方子应用。子应用发布一个全栈应用，由同一个 Fetch handler 提供 SSR 片段、浏览器资源和业务 API。宿主保留页面外壳、入口授权和浏览器历史，在工作区内渲染片段并激活交互。React Router 7 Data Mode 是参考子应用模板，Node HTTP 和 Next.js App Router 是参考宿主。
 
-本规范对应仓库中的 `0.1.0-beta.0` 实现。Minister Frame 是独立方案，使用独立仓库与包。ESMApp 的浏览器代码在宿主页权限下执行，服务端代码仅在部署其 handler 的进程运行。
+本规范对应仓库中的 `0.1.0-beta.1` 实现。Minister Frame 是独立方案，使用独立仓库与包。ESMApp 的浏览器代码在宿主页权限下执行，服务端代码仅在部署其 handler 的进程运行。
 
 ## 1. 责任与分层
 
@@ -115,7 +115,7 @@ type FragmentV1 = {
 5. 浏览器校验容器归属，等 ESM 和 CSS 可用后调用 `activate(context)`。同一个根节点同一时刻允许一个活动挂载。只有仍有效的挂载可以进入 ready。
 6. 页面切换或工作区卸载时，调用方释放挂载和导航端口。框架取消挂载等待与 SDK 请求，调用子应用的 `dispose`。子应用释放 React、内部 router、监听和自己的弹层。宿主负责其提前插入的样式标签与外壳。
 
-`ActivationContext` 包含 `root`、可选的 `overlayRoot`、`target`、`snapshot`、`identifierPrefix`、`signal`、`location.getSnapshot/subscribe`、`navigate/href`、`asset`、`request` 以及 `reportError`。激活入口返回 `{ ready: Promise<void>, dispose(): void }`。浏览器无法撤销已经开始的原生模块下载。取消后运行时停止调用该挂载的激活逻辑。应用应避免模块顶层全局副作用。
+`ActivationContext` 包含 `root`、可选的 `overlayRoot`、`target`、`snapshot`、初始的 `hostContext`、`getHostContext`、`subscribeHostContext`、`identifierPrefix`、`signal`、`location.getSnapshot/subscribe`、`navigate/href`、`asset`、`request` 以及 `reportError`。激活入口返回 `{ ready: Promise<void>, dispose(): void }`。浏览器无法撤销已经开始的原生模块下载。取消后运行时停止调用该挂载的激活逻辑。应用应避免模块顶层全局副作用。
 
 ### 子应用如何使用运行时 SDK
 
@@ -125,7 +125,7 @@ type FragmentV1 = {
 
 构建流程生成 SSR、ESM 和资源清单。子应用的浏览器代码以宿主页面权限运行，原生 `fetch`、`history` 和 `localStorage` 保留浏览器行为。运行时仅管理通过 SDK 提交的操作。需要浏览器强制隔离的应用使用独立来源的 iframe。
 
-当前版本的 `ActivationContext` 尚无存储接口。后续若扩展，由宿主为应用持久数据分配命名空间，为每次挂载提供独立的临时存储。当前 `transport` 支持宿主接入请求日志，构建清单支持查询已交付的资源。统一观测事件与浏览器分包加载归因属于后续能力。
+当前版本的 `ActivationContext` 尚无持久化存储接口或通用事件总线。应用维护实例状态和副作用。宿主可以通过注册时的 `context` 回调发布白名单展示上下文，子应用服务器在 SSR 阶段读取同一个值，浏览器端由 `WorkspaceAppProvider` 和 `useSyncExternalStore` 继续提供。当前 `transport` 支持宿主接入请求日志，构建清单支持查询已交付的资源。统一观测事件与浏览器分包加载归因属于后续能力。
 
 同一页面通过宿主定义的容器和导航端口扩展实例数量。默认 `createPathnameNavigation` 适用于同一时刻一个占用顶层 pathname 的工作区。多个同时活跃的工作区需要独立端口及实例 ID，宿主保存每个位置当前的代次。对同一个工作区发起并行 SSR 请求的宿主，只有在拿到与当前代次和请求号匹配的计划后才能提交它。参考 HTTP 宿主每个入站页面请求只提交一个 plan。
 

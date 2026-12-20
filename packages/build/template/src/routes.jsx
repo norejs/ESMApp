@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { Form, useActionData, useLoaderData, useNavigation, useRouteError } from 'react-router'
+import { useAppHostContext, WorkspacePortal } from '@norejs/esmapp/react'
 import { parseAddress } from '@norejs/esmapp-contract'
 import box from './box.svg?url'
 
@@ -31,6 +32,7 @@ export function routes({ read, save, host, assetBase }) {
 
   function Detail() {
     const item = useLoaderData()
+    const hostContext = useAppHostContext() ?? {}
     const action = useActionData()
     const navigation = useNavigation()
     const quantity = useId()
@@ -42,6 +44,7 @@ export function routes({ read, save, host, assetBase }) {
     return <main className="esmapp-catalog">
       <p><AppLink host={host} path="/products">All products</AppLink></p>
       <h1>{item.name}</h1>
+      <p data-testid="host-context">Locale: {hostContext.locale ?? 'default'} · Theme: {hostContext.theme ?? 'default'}</p>
       <article id="inventory">
         <img src={new URL(box.replace(/^\//, ''), assetBase).href} width="80" height="80" alt="Illustration of a shipping box"/>
         <Form method="post" onSubmit={event => {
@@ -53,12 +56,14 @@ export function routes({ read, save, host, assetBase }) {
         </Form>
         {action && <p role="status">{action.message}</p>}
         <button ref={trigger} type="button" onClick={() => dialog.current.showModal()}>Inventory details</button>
-        <dialog ref={dialog} aria-label="Inventory details" onClose={() => trigger.current?.focus()}>
-          <h2>Inventory details</h2><p>Current stock <strong>{item.stock}</strong></p>
-          <button type="button" onClick={() => setNotes(true)}>Load notes</button>
-          {notes && <Suspense fallback={<p>Loading notes…</p>}><Notes/></Suspense>}
-          <form method="dialog"><button>Close</button></form>
-        </dialog>
+        <WorkspacePortal><div className="esmapp-catalog esmapp-overlay">
+          <dialog ref={dialog} aria-label="Inventory details" onClose={() => trigger.current?.focus()}>
+            <h2>Inventory details</h2><p>Current stock <strong>{item.stock}</strong></p>
+            <button type="button" onClick={() => setNotes(true)}>Load notes</button>
+            {notes && <Suspense fallback={<p>Loading notes…</p>}><Notes/></Suspense>}
+            <form method="dialog"><button>Close</button></form>
+          </dialog>
+        </div></WorkspacePortal>
       </article>
     </main>
   }

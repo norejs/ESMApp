@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { bootFragment } from '@norejs/esmapp/client'
+import { WorkspaceAppProvider } from '@norejs/esmapp/react'
 import { routes } from './routes.jsx'
 import './workspace.css'
 
@@ -42,16 +43,19 @@ export function activate(context) {
       sync()
       ready.resolve()
     }, [])
-    return <RouterProvider router={router}/>
+    return <WorkspaceAppProvider context={context}><RouterProvider router={router}/></WorkspaceAppProvider>
   }
   const root = hydrateRoot(context.root, <Root/>, {
     identifierPrefix: context.identifierPrefix,
     onRecoverableError(error) {
       hydrationError = error
       ready.reject(error)
-      context.reportError(error)
+      context.reportError(error, { stage: 'hydration', recoverable: true, retry: 'same-plan' })
     },
-    onUncaughtError(error) { ready.reject(error); context.reportError(error) },
+    onUncaughtError(error) {
+      ready.reject(error)
+      context.reportError(error, { stage: 'hydration', recoverable: false, retry: 'refetch' })
+    },
   })
   return {
     ready: ready.promise,

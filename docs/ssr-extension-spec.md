@@ -2,7 +2,7 @@
 
 [简体中文](ssr-extension-spec.zh-CN.md)
 
-This specification describes `0.1.0-beta.0`. ESMApp embeds trusted first-party applications. A single application Fetch handler serves SSR fragments, browser assets and business APIs. Hosts own the page shell, entry authorization and browser history. The browser hydrates each workspace in the host document, with the host document's permissions. Application server code runs in the process where its handler is deployed.
+This specification describes `0.1.0-beta.1`. ESMApp embeds trusted first-party applications. A single application Fetch handler serves SSR fragments, browser assets and business APIs. Hosts own the page shell, entry authorization and browser history. The browser hydrates each workspace in the host document, with the host document's permissions. Application server code runs in the process where its handler is deployed.
 
 ## 1. Layers and responsibilities
 
@@ -108,11 +108,11 @@ The host rejects upstream HTTP redirects for fragment requests. It resolves reso
 5. Validate the workspace root, load the ESM and CSS and call `activate(context)`. Only an active mount may enter the ready state. A root supports one active mount at a time.
 6. On workspace removal, dispose the mount and navigation port. The runtime aborts SDK requests, stops waiting for activation and calls the application's `dispose`. The application releases its React root, router, subscriptions and overlays. The host manages styles it emitted before activation.
 
-`ActivationContext` includes `root`, optional `overlayRoot`, `target`, `snapshot`, `identifierPrefix`, `signal`, `location.getSnapshot/subscribe`, `navigate/href`, `asset`, `request` and `reportError`. Activation returns `{ ready: Promise<void>, dispose(): void }`. Native module loading may already be underway when a mount is cancelled. The runtime prevents cancelled mounts from activating. Keep module-level code free of global side effects.
+`ActivationContext` includes `root`, optional `overlayRoot`, `target`, `snapshot`, the initial `hostContext`, `getHostContext`, `subscribeHostContext`, `identifierPrefix`, `signal`, `location.getSnapshot/subscribe`, `navigate/href`, `asset`, `request` and `reportError`. Activation returns `{ ready: Promise<void>, dispose(): void }`. Native module loading may already be underway when a mount is cancelled. The runtime prevents cancelled mounts from activating. Keep module-level code free of global side effects.
 
 Use `request` for URLs under the application API base. Managed requests use the host transport and end with the mount's lifetime. The host can attribute them by binding the registered application and instance to that transport. Use `navigate` and `href` through the host navigation port, and use `asset` with the asset base. Browser globals retain their native behavior. Use an independent-origin iframe when the application requires browser-enforced isolation.
 
-ESMApp v1 provides no storage port or generic event bus. Applications own instance state and the effects they create. A host can obtain initial SSR state from `snapshot` and observe request activity through its transport.
+ESMApp v1 provides no storage port or generic event bus. Applications own instance state and the effects they create. A host can obtain initial SSR state from `snapshot`, publish an allowlisted presentation context through the registration `context` callback, and observe request activity through its transport. The context is delivered to the child server over a bounded internal header and is available to browser React through `WorkspaceAppProvider`.
 
 Multiple active workspaces require distinct instance IDs and navigation ports. `createPathnameNavigation` covers one top-level pathname owner at a time. Hosts issuing concurrent requests for one workspace must commit only the plan matching the current generation and request ID.
 

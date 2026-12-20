@@ -1,6 +1,6 @@
 # ESMApp Workspace Integration Specification
 
-**Status: proposed for the next ESMApp adapter release. The examples describe a proposed interface. Existing published exports remain unchanged until the acceptance requirements below pass. The published runtime still exposes [`FragmentMount`](../packages/runtime/react.d.ts), [`mountFragment`](../packages/runtime/client.d.ts) and the [v1 activation contract](../ssr-extension-spec.md).
+**Status: implemented in the current beta workspace adapter.** The low-level v1 exports remain compatible. The acceptance cases below cover the React host and React Router template in Chromium and WebKit. A production deployment still needs its real identity, gateway, CSP and persistence verification.
 
 An embedded application should integrate at its entry point. Pages should use their router, components and business APIs in the usual way. Hosts should install one router integration and register each application once. The framework should own URL synchronization, activation, cleanup, retry and the delivery of shared context. Use the same interface in more than one application before adopting it as a public API.
 
@@ -8,7 +8,7 @@ An embedded application should integrate at its entry point. Pages should use th
 
 A Mosaic Admin trial reported that a Commerce order detail could render on the server, activate in the browser and open a host overlay. The integration still needed code for Next.js navigation, fragment replacement, cleanup and failure recovery. A separate incident reached the fragment stage but the Gateway rejected browser assets. The workspace fallback lacked enough information to identify the failed stage.
 
-The current reference host shows where the work lives. [`FragmentMount`](../packages/runtime/react.js) creates an overlay container and a default pathname navigation instance. It consumes a plan the host has already prepared. Low-level mounting accepts a `NavigationPort`, `overlayRoot` and `onError`. The high-level React entry currently accepts `plan`, `base` and `transport`. There is no standard delivery channel for host locale or theme in `ActivationContext`.
+The current reference host shows where the work lives. [`FragmentMount`](../packages/runtime/react.js) creates an overlay container and a default pathname navigation instance. It consumes a plan the host has already prepared. Low-level mounting accepts a `NavigationPort`, `overlayRoot` and `onError`. The high-level React entry accepts `plan`, `base`, `transport`, a stable host context store and lifecycle callbacks. `WorkspaceAppProvider` re-establishes the host projection inside the child's independent React root.
 
 ## Proposed setup
 
@@ -59,7 +59,7 @@ function AppProviders({ children }) {
 }
 ```
 
-`AppUiProvider` stands for the application's existing UI configuration or a one-time component library adapter. If the library requires a `container` prop on each Portal primitive, configure the application's shared Dialog, Select and Popover wrappers once. Standard business pages use those components, router links, loaders, actions and domain APIs. The template should demonstrate these defaults with a Dialog and a nested Select. Child applications that already meet this contract should integrate through registration alone on a second host using the same adapters.
+`AppUiProvider` stands for the application's existing UI configuration or a one-time component library adapter. If the library requires a `container` prop on each Portal primitive, configure the application's shared Dialog, Select and Popover wrappers once with `useAppOverlay` or `WorkspacePortal`. Standard business pages use those components, router links, loaders, actions and domain APIs. The template demonstrates these defaults with a Dialog and a lazy panel. Child applications that already meet this contract should integrate through registration alone on a second host using the same adapters.
 
 ### Which React primitives belong in the adapter
 
@@ -87,7 +87,7 @@ First test the public React Router APIs. Use the same registered `basename` with
 
 ## Shared context, events and overlays
 
-- The host publishes a small read-only JSON projection. The first browser read must match the context used for SSR, including locale. The React provider reads from an instance-scoped store. Later updates notify subscribers. Keep business records in application APIs and keep service credentials out of this projection. Context is presentation data and carries no authorization authority.
+- The host publishes a small read-only JSON projection. The host registration provides the same projection to the server fragment, and the browser provider starts from that value. Later updates notify subscribers through `useSyncExternalStore`. Keep business records in application APIs and keep service credentials out of this projection. Context is presentation data and carries no authorization authority.
 - ESMApp delivers context and status through one generic mechanism. A business notification, such as `record.saved`, may be declared in the application contract and routed through an optional instance-scoped event handler. Business event names and payloads belong to the application. Framework readiness and errors use lifecycle status. A save notification does not establish whether an operation committed. The business API remains authoritative.
 - Give each instance an overlay child under the host's selected target, with an internal target as the default. The host owns the outer target and layering policy. ESMApp owns the instance child and removes it on disposal. Dialog, nested Select and other supported portals share the instance target. Preserve host theme tokens, application overlay styles, keyboard navigation, Escape and return focus. The initial SSR tree and first client render must match while the browser-only target becomes available. Verify the library integration instead of assuming arbitrary globals or CSS are scoped.
 

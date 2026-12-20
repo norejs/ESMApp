@@ -33,6 +33,7 @@ export async function createReferenceHost({ origin, appBase, transport = fetch, 
   const app = registry.register({
     appId: 'catalog', base: '/catalog', appBase,
     authorize: request => Boolean(role(request)),
+    context: () => ({ locale: 'en', theme: 'light' }),
     headers: request => ({ 'x-demo-key': key, 'x-demo-role': role(request) }),
     transport,
   })

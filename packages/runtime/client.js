@@ -97,8 +97,18 @@ function interruptible(promise, signal) {
   })
 }
 
+function withStage(error, stage) {
+  if (error && (typeof error === 'object' || typeof error === 'function')) {
+    try { error.esmappStage = stage; return error } catch { /* use a wrapper below */ }
+  }
+  const wrapped = new Error(String(error), { cause: error })
+  wrapped.esmappStage = stage
+  return wrapped
+}
+
 export function mountFragment({
-  plan, root, overlayRoot, navigation, transport = fetch, onError = console.error, timeoutMs = 10_000,
+  plan, root, overlayRoot, navigation, transport = fetch, hostContext, onStatus, onDiagnostic,
+  onError = console.error, timeoutMs = 10_000,
 }) {
   const { fragment, browser, identifierPrefix } = plan
   if (root.dataset.esmappInstance !== fragment.target.instanceId || !root.isConnected
@@ -111,9 +121,16 @@ export function mountFragment({
   const timeout = setTimeout(() => handle.dispose(new Error('ESMApp activation timed out')), timeoutMs)
   const styles = []
   let activation
+  let failureStage = 'module'
+  let failed = false
+  let readySent = false
+  const embeddedHostContext = Object.hasOwn(fragment, 'hostContext')
+    ? { getSnapshot: () => fragment.hostContext, subscribe: () => () => {} }
+    : undefined
+  const contextStore = hostContext ?? embeddedHostContext
   const handle = {
     ready: null,
-    dispose(reason) {
+    dispose(reason, { notify = true } = {}) {
       if (signal.aborted) return
       lifetime.abort(reason)
       clearTimeout(timeout)
@@ -123,9 +140,11 @@ export function mountFragment({
       } finally {
         for (const style of styles) style.dispose()
       }
+      if (notify) onStatus?.({ phase: 'disposed', code: reason?.code })
     },
   }
   mounted.set(root, handle)
+  onStatus?.({ phase: 'loading' })
   const current = () => {
     signal.throwIfAborted()
     if (!root.isConnected || mounted.get(root) !== handle) throw new Error('ESMApp workspace was removed')
@@ -136,12 +155,20 @@ export function mountFragment({
         styles.push(stylesheet(root.ownerDocument, url, fragment.target.instanceId, signal))
       }
       const [module] = await interruptible(Promise.all([
-        import(/* @vite-ignore */ /* webpackIgnore: true */ /* turbopackIgnore: true */ browser.entry), ...styles.map(style => style.ready),
+        import(/* @vite-ignore */ /* webpackIgnore: true */ /* turbopackIgnore: true */ browser.entry)
+          .catch(error => { throw withStage(error, 'module') }),
+        ...styles.map(style => style.ready.catch(error => {
+          throw withStage(error, 'stylesheet')
+        })),
       ]), signal)
       current()
       if (typeof module.activate !== 'function') throw new TypeError('ESMApp entry does not export activate')
+      failureStage = 'activation'
       activation = module.activate({
-        root, overlayRoot, target: fragment.target, snapshot: fragment.snapshot, identifierPrefix, signal,
+        root, overlayRoot, target: fragment.target, snapshot: fragment.snapshot,
+        hostContext: contextStore?.getSnapshot?.() ?? null,
+        getHostContext: () => contextStore?.getSnapshot?.() ?? null,
+        subscribeHostContext: contextStore?.subscribe ?? (() => () => {}), identifierPrefix, signal,
         location: { getSnapshot: () => navigation.getSnapshot(), subscribe: callback => navigation.subscribe(callback) },
         navigate(address, options = {}) { current(); navigation.commit(address, { replace: options.replace ?? false }) },
         href: address => navigation.href(address),
@@ -154,30 +181,48 @@ export function mountFragment({
             signal: options.signal ? AbortSignal.any([signal, options.signal]) : signal,
           })
         },
-        reportError(error) { if (!signal.aborted) onError(error) },
+        reportError(error, options = {}) {
+          if (signal.aborted) return
+          const stage = options.stage ?? 'activation'
+          onDiagnostic?.({ stage, recoverable: options.recoverable ?? false,
+            retry: options.retry ?? 'same-plan', cause: error })
+          onError(error)
+        },
       })
       await interruptible(Promise.resolve(activation.ready), signal)
       current()
       clearTimeout(timeout)
+      if (!readySent) {
+        readySent = true
+        onStatus?.({ phase: 'ready' })
+      }
     } catch (error) {
-      handle.dispose(error)
+      if (signal.aborted) throw error
+      if (!failed) {
+        failed = true
+        const stage = error?.esmappStage ?? failureStage
+        onDiagnostic?.({ stage, recoverable: stage === 'stylesheet', retry: 'refetch', cause: error })
+        onStatus?.({ phase: 'failed', code: error?.code })
+      }
+      handle.dispose(error, { notify: false })
       throw error
     }
   })()
   return handle
 }
 
-export function bootFragment({ plan, base, root, overlayRoot, status, transport, onError = console.error }) {
-  const navigation = createPathnameNavigation(base, root.ownerDocument.defaultView)
+export function bootFragment({ plan, base, root, overlayRoot, status, transport, navigation: providedNavigation,
+  hostContext, onStatus, onDiagnostic, onError = console.error }) {
+  const navigation = providedNavigation ?? createPathnameNavigation(base, root.ownerDocument.defaultView)
   const report = error => {
     status.hidden = false
     onError(error)
   }
   let mount
   try {
-    mount = mountFragment({ plan, root, overlayRoot, navigation, transport, onError: report })
+    mount = mountFragment({ plan, root, overlayRoot, navigation, transport, hostContext, onStatus, onDiagnostic, onError: report })
   } catch (error) {
-    navigation.dispose()
+    if (!providedNavigation) navigation.dispose()
     report(error)
     return () => {}
   }
@@ -188,7 +233,7 @@ export function bootFragment({ plan, base, root, overlayRoot, status, transport,
   })
   return () => {
     mount.dispose()
-    navigation.dispose()
+    if (!providedNavigation) navigation.dispose()
     delete root.dataset.esmappReady
   }
 }

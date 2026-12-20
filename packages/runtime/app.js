@@ -14,6 +14,16 @@ const mime = {
 const privateHeaders = { 'Cache-Control': 'private, no-store' }
 const problem = (status, error) => Response.json({ error }, { status, headers: privateHeaders })
 
+function readHostContext(request) {
+  const encoded = request.headers.get('x-esmapp-host-context')
+  if (!encoded) return null
+  try {
+    return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'))
+  } catch {
+    return null
+  }
+}
+
 function privateResponse(response) {
   const headers = new Headers(response.headers)
   headers.set('Cache-Control', privateHeaders['Cache-Control'])
@@ -67,7 +77,7 @@ export function createApp({ manifest, base, readAsset, render, authorize, api, s
     if (!principal) return problem(401, 'unauthorized')
     const result = await render({
       target, principal, identifierPrefix: `esmapp-${target.instanceId}-`,
-      assetBase: new URL(assetPrefix, publicBase).href,
+      assetBase: new URL(assetPrefix, publicBase).href, hostContext: readHostContext(request),
       href: address => mountHref(base, address), signal: request.signal,
     })
     if (result.kind === 'not-found') return Response.json({ kind: 'not-found' }, { status: 404, headers: privateHeaders })
@@ -80,7 +90,7 @@ export function createApp({ manifest, base, readAsset, render, authorize, api, s
     return Response.json({
       kind: 'fragment', fragment: {
         protocolMajor, target, appVersion: manifest.appVersion, html: result.html,
-        snapshot: result.snapshot, browser,
+        snapshot: result.snapshot, hostContext: readHostContext(request), browser,
       },
     }, { headers: privateHeaders })
   }

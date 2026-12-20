@@ -12,6 +12,7 @@ export function application() {
   return createRegistry().register({
     appId: 'catalog', appBase, base: '/catalog',
     authorize: request => Boolean(role(request)),
+    context: () => ({ locale: 'en', theme: 'light' }),
     headers: request => ({ 'x-demo-key': key, 'x-demo-role': role(request) }),
   })
 }

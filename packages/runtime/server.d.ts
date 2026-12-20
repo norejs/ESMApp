@@ -4,6 +4,7 @@ export interface Registration {
   base: string
   appBase: string
   authorize(request: Request): boolean | Promise<boolean>
+  context?(request: Request): import('@norejs/esmapp-contract').JSONValue | undefined | Promise<import('@norejs/esmapp-contract').JSONValue | undefined>
   headers?(request: Request): HeadersInit | Promise<HeadersInit>
   transport?(request: Request): Response | Promise<Response>
   timeoutMs?: number
