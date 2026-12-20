@@ -1,6 +1,7 @@
 'use client'
 import { useMemo, useState } from 'react'
 import { ESMApp, ESMAppOverlayHost, ESMAppProvider } from '@norejs/esmapp/esmapp-react'
+import { NextESMApp } from '@norejs/esmapp/next-react'
 
 export default function Workspace({ plan, base }) {
   const [theme, setTheme] = useState('light')
@@ -17,7 +18,7 @@ export default function Workspace({ plan, base }) {
         <button type="button" onClick={() => setTheme(value => value === 'light' ? 'dark' : 'light')}>Toggle theme</button>
       </div>
       <ESMAppOverlayHost />
-      <ESMApp plan={plan} app="catalog" base={base} />
+      <NextESMApp plan={plan} app="catalog" base={base} />
     </div>
   </ESMAppProvider>
 }

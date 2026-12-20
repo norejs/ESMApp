@@ -52,6 +52,21 @@ createESMAppRoute('/app')
 
 The host framework supplies the mount boundary. React Router can provide it through a `Route` match, Next.js can provide it through its route adapter, and a custom host can provide a resolver. A `Route` component is not an ESMApp requirement.
 
+### Host navigation port
+
+The workspace lifecycle is independent of the host router implementation. The host supplies a `HostNavigationPort` with a stable address snapshot and a subscription. `WorkspaceOutlet` uses the port to compare the current host address with the server plan. The old workspace becomes pending during a host transition, while child-owned history entries can be marked internal and keep the current React root. Next.js is one adapter of this contract. React Router, Remix and a native history host can use the same runtime path.
+
+```ts
+import { createHostNavigationPort } from '@norejs/esmapp/host-navigation'
+
+const hostNavigation = createHostNavigationPort({
+  getSnapshot: () => routerLocation,
+  subscribe: listener => router.subscribe(listener),
+})
+```
+
+The port is read-only from ESMApp's perspective. The host remains responsible for committing top-level history. The child receives the existing `NavigationPort` through activation and maps logical child addresses to the host mount.
+
 The Next.js adapter reads the address preserved by the App Router boundary and creates the server request used by `prepareNextESMApp`.
 
 ```tsx

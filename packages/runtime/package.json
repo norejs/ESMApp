@@ -9,7 +9,7 @@
   "homepage": "https://github.com/norejs/ESMApp#readme",
   "bugs": { "url": "https://github.com/norejs/ESMApp/issues" },
   "publishConfig": { "access": "public" },
-  "scripts": { "test": "node workspace.test.mjs" },
+  "scripts": { "test": "node --test *.test.mjs" },
   "exports": {
     "./app": { "types": "./app.d.ts", "default": "./app.js" },
     "./server": { "types": "./server.d.ts", "default": "./server.js" },
@@ -17,13 +17,15 @@
     "./react": { "types": "./react.d.ts", "default": "./react.js" },
     "./workspace": { "types": "./workspace.d.ts", "default": "./workspace.js" },
     "./workspace-react": { "types": "./workspace-react.d.ts", "default": "./workspace-react.js" },
+    "./host-navigation": { "types": "./host-navigation.d.ts", "default": "./host-navigation.js" },
     "./esmapp-react": { "types": "./esmapp-react.d.ts", "default": "./esmapp-react.js" },
     "./route": { "types": "./route.d.ts", "default": "./route.js" },
     "./next": { "types": "./next.d.ts", "default": "./next.js" },
+    "./next-react": { "types": "./next-react.d.ts", "default": "./next-react.js" },
     "./node": { "types": "./node.d.ts", "default": "./node.js" }
   },
   "files": ["*.js", "*.d.ts"],
   "dependencies": { "@norejs/esmapp-contract": "0.1.0-beta.3" },
-  "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },
-  "peerDependenciesMeta": { "react": { "optional": true }, "react-dom": { "optional": true } }
+  "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0", "next": ">=14.0.0" },
+  "peerDependenciesMeta": { "react": { "optional": true }, "react-dom": { "optional": true }, "next": { "optional": true } }
 }

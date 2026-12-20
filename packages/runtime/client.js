@@ -31,8 +31,11 @@ export function createPathnameNavigation(base, browser = window) {
       const href = mountHref(base, address)
       if (href === currentHref) return
       const history = browser.history
-      if (replace) history.replaceState(history.state, '', href)
-      else history.pushState(null, '', href)
+      const state = history.state && typeof history.state === 'object'
+        ? { ...history.state, __esmappNavigation: true }
+        : { __esmappNavigation: true }
+      if (replace) history.replaceState(state, '', href)
+      else history.pushState(state, '', href)
       publish()
     },
     subscribe(listener) {

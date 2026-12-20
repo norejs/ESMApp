@@ -27,7 +27,7 @@ Open [the product detail](http://127.0.0.1:4173/products/1). The preview uses de
 npm install @norejs/esmapp@0.1.0-beta.3
 ```
 
-The React host consumes the prepared plan with `ESMApp` and `ESMAppProvider`. Next.js hosts can use `prepareNextESMApp` from `@norejs/esmapp/next`. Custom hosts can use the lower-level `prepareFragment`, `FragmentMount`, or `mountFragment` APIs. The application receives scoped request, navigation and asset helpers through `activate(context)`.
+The React host consumes the prepared plan with `ESMApp` and `ESMAppProvider`. Next.js hosts can use `prepareNextESMApp` from `@norejs/esmapp/next` and `NextESMApp` from `@norejs/esmapp/next-react`. Other hosts provide the same location snapshot through `createHostNavigationPort` from `@norejs/esmapp/host-navigation`. Custom hosts can use the lower-level `prepareFragment`, `FragmentMount`, or `mountFragment` APIs. The application receives scoped request, navigation and asset helpers through `activate(context)`.
 
 | npm package | Purpose |
 | --- | --- |

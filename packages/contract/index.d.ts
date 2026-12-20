@@ -111,6 +111,14 @@ export interface NavigationPort {
   href(target: ChildAddress): string
 }
 
+/** A host router location stream used to reject a stale SSR plan. */
+export interface HostNavigationPort {
+  getSnapshot(): ChildAddress
+  getServerSnapshot?(): ChildAddress
+  subscribe(listener: () => void): () => void
+  isInternalNavigation?(): boolean
+}
+
 export interface MountPlan {
   fragment: FragmentV1
   identifierPrefix: string

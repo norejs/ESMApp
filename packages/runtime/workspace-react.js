@@ -6,10 +6,21 @@ import {
 } from 'react'
 import { FragmentMount } from './react.js'
 import { createWorkspaceStore } from './workspace.js'
+import { createESMAppRoute } from './route.js'
 
 const WorkspaceContext = createContext(null)
+const EMPTY_HOST_NAVIGATION = Object.freeze({
+  getSnapshot: () => null,
+  getServerSnapshot: () => null,
+  subscribe: noopSubscribe,
+  isInternalNavigation: () => false,
+})
 
-export function WorkspaceProvider({ children, context, navigation, transport, onStatus, onDiagnostic }) {
+function noopSubscribe() {
+  return () => {}
+}
+
+export function WorkspaceProvider({ children, context, navigation, hostNavigation, transport, onStatus, onDiagnostic }) {
   const sourceIsStore = Boolean(context && typeof context.getSnapshot === 'function'
     && typeof context.subscribe === 'function')
   const storeRef = useRef(null)
@@ -52,9 +63,9 @@ export function WorkspaceProvider({ children, context, navigation, transport, on
     setOverlayHost(current => current === node ? current : node)
   }, [])
   const value = useMemo(() => ({
-    context: store, navigation, transport: stableTransport, overlayHost, registerOverlayHost,
+    context: store, navigation, hostNavigation, transport: stableTransport, overlayHost, registerOverlayHost,
     onStatus: reportStatus, onDiagnostic: reportDiagnostic,
-  }), [store, navigation, stableTransport, overlayHost, registerOverlayHost, reportStatus, reportDiagnostic])
+  }), [store, navigation, hostNavigation, stableTransport, overlayHost, registerOverlayHost, reportStatus, reportDiagnostic])
   return createElement(WorkspaceContext.Provider, { value }, children)
 }
 
@@ -79,7 +90,8 @@ export function WorkspaceOverlayHost({ children, ...props }) {
 }
 
 export function WorkspaceOutlet({
-  initial, appId, instanceId, base, navigation, transport, renderStatus, onStatus, onDiagnostic,
+  initial, appId, instanceId, base, navigation, transport, hostNavigation, routeResolver,
+  renderPending, renderStatus, onStatus, onDiagnostic,
 }) {
   const runtime = useWorkspaceRuntime()
   const mountId = instanceId ?? initial?.fragment?.target?.instanceId ?? appId
@@ -109,6 +121,14 @@ export function WorkspaceOutlet({
     overlayRef.current.dataset.esmappOverlayInstance = mountId ?? 'workspace'
   }
   const overlayRoot = overlayRef.current
+  const hostPort = hostNavigation ?? runtime.hostNavigation ?? EMPTY_HOST_NAVIGATION
+  const hostLocation = useSyncExternalStore(
+    hostPort.subscribe,
+    hostPort.getSnapshot,
+    hostPort.getServerSnapshot ?? hostPort.getSnapshot,
+  )
+  const [hydrated, setHydrated] = useState(false)
+  useEffect(() => setHydrated(true), [])
   useLayoutEffect(() => {
     const node = overlayRef.current
     if (!node) return undefined
@@ -125,6 +145,22 @@ export function WorkspaceOutlet({
   if (!plan || !plan.fragment) {
     return renderStatus ? renderStatus({ phase: 'failed', appId, instanceId: mountId, code: 'NO_PLAN' }, () => {}) : null
   }
+  const resolver = routeResolver ?? createESMAppRoute(base ?? '/')
+  let expected
+  try {
+    expected = hostLocation && resolver({
+      direction: 'host-to-child', location: hostLocation, mountPath: base ?? '/',
+    })
+  } catch {
+    expected = null
+  }
+  const target = plan.fragment.target.address
+  const matches = !expected || sameAddress(target, expected)
+  const internalNavigation = hostPort.isInternalNavigation?.() ?? false
+  if (hydrated && expected && !matches && !internalNavigation) {
+    return renderPending ? renderPending({ location: hostLocation })
+      : createElement('div', { 'data-esmapp-pending': '', role: 'status', 'aria-live': 'polite' }, 'Loading workspace…')
+  }
   return createElement(FragmentMount, {
     plan, base: base ?? '/', navigation: navigation ?? runtime.navigation,
     transport: transport ?? runtime.transport, hostContext: runtime.context, overlayRoot,
@@ -132,6 +168,11 @@ export function WorkspaceOutlet({
     onDiagnostic: forwardDiagnostic,
     renderStatus,
   })
+}
+
+function sameAddress(left, right) {
+  return left?.pathname === right?.pathname && left?.search === right?.search
+    && (!left.hash || left.hash === right?.hash)
 }
 
 function acceptsPlan(next, current) {

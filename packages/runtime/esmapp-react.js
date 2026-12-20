@@ -7,11 +7,12 @@ export function ESMAppProvider(props) {
   return createElement(WorkspaceProvider, props)
 }
 
-export function ESMApp({ initial, plan, app, appId, instanceId, base, navigation, transport,
-  renderStatus, onStatus, onDiagnostic }) {
+export function ESMApp({ initial, plan, app, appId, instanceId, base, navigation, hostNavigation,
+  routeResolver, transport, renderPending, renderStatus, onStatus, onDiagnostic }) {
   return createElement(WorkspaceOutlet, {
     initial: initial ?? plan,
-    appId: appId ?? app, instanceId, base, navigation, transport,
+    appId: appId ?? app, instanceId, base, navigation, hostNavigation, routeResolver, transport,
+    renderPending,
     renderStatus, onStatus, onDiagnostic,
   })
 }

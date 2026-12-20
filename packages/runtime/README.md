@@ -10,8 +10,10 @@ ESMApp runs trusted first-party applications as server-rendered workspaces. The 
 | `@norejs/esmapp/react` | Provide a child entry with `WorkspaceAppProvider`, `WorkspacePortal`, or use low-level `FragmentMount` |
 | `@norejs/esmapp/workspace` | Create a stable host context store with `createWorkspaceStore` |
 | `@norejs/esmapp/workspace-react` | Install one host `WorkspaceProvider`, `WorkspaceOutlet` and `WorkspaceOverlayHost` |
+| `@norejs/esmapp/host-navigation` | Normalize a host router location stream for stale-plan reconciliation |
 | `@norejs/esmapp/esmapp-react` | Consume an application with `ESMAppProvider`, `ESMApp` and `ESMAppOverlayHost` |
 | `@norejs/esmapp/next` | Build a server `Request` and prepare a fragment in Next.js App Router |
+| `@norejs/esmapp/next-react` | Reconcile a Next.js App Router location with the current ESMApp plan |
 | `@norejs/esmapp/node` | Serve a Fetch handler over Node HTTP |
 
 [Quickstart](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-quickstart.md) · [Protocol and deployment](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-spec.md) · [Node example](https://github.com/norejs/ESMApp/tree/main/examples/node-host) · [Next.js example](https://github.com/norejs/ESMApp/tree/main/examples/next-host)
@@ -39,3 +41,18 @@ export function activate(context) {
   // Use <WorkspacePortal> for the application's shared Dialog or Popover adapter.
 }
 ```
+
+The host framework exposes one location snapshot and one subscription. The runtime uses that port while the host router is fetching a new plan.
+
+```tsx
+import { createHostNavigationPort } from '@norejs/esmapp/host-navigation'
+
+const hostNavigation = createHostNavigationPort({
+  getSnapshot: () => ({ pathname, search, hash }),
+  subscribe: listener => router.subscribe(listener),
+})
+
+<ESMApp plan={plan} base="/catalog" hostNavigation={hostNavigation} />
+```
+
+Next.js, React Router, Remix and native history adapters can supply the same port. The core compares the host location with the plan target, keeps an old plan pending during a host transition, and preserves the active React root for child-owned history updates. Mark an already-committed child history update with `isInternalNavigation()`.

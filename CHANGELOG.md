@@ -12,5 +12,7 @@
 - Add `esmapp init`, `dev`, `build`, `check` and `start` with a React Router 7 Data Mode template.
 - Provide Node and Next.js reference hosts, original-node hydration, host-owned history, scoped requests and unload cleanup.
 - Add the React workspace adapter with stable host context stores, an instance overlay host, `WorkspaceOutlet`, and child-side `WorkspaceAppProvider` / `WorkspacePortal` helpers.
+- Add the framework-neutral `HostNavigationPort` and `createHostNavigationPort` for stale-plan reconciliation across host routers.
+- Add `NextESMApp` as a Next.js client adapter. It preserves raw query ordering, treats browser-only hashes correctly and keeps child history updates inside the active workspace.
 - Deliver host presentation context to SSR and browser activation with `useSyncExternalStore` semantics and staged hydration diagnostics.
 - Verify installable tarballs, permissions, retries and A → B → A rollback using Chromium and Playwright WebKit.

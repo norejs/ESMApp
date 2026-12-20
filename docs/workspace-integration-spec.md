@@ -80,6 +80,8 @@ function AppUiProvider({ children }) {
 
 The current workspace content has a separate `hydrateRoot`. A host provider does not cross that root through DOM nesting. The SDK passes the projection and subscription across the mount boundary, then the generated child entry provides them again in the child's own React runtime. Use the same provider composition in the server renderer and browser entry. Keep browser-only capabilities and the overlay DOM target out of the server snapshot. Plain React state continues to work for state owned by either tree.
 
+The host navigation lifecycle follows the same boundary. A host adapter supplies `HostNavigationPort` to `WorkspaceOutlet`. ESMApp compares its stable snapshot with the prepared plan, renders a pending state while a host transition is awaiting its new server plan, and accepts the new plan when it commits. The adapter can report an internal child history commit so a normal child route transition reuses the active React root. This contract is independent of Next.js.
+
 An isolated Chromium and WebKit probe retained the SSR node while switching from the server snapshot to the current store value after hydration. It confirmed that a Portal retains the React context of the component that renders it, an independent root reads its own default even when nested in the host DOM, and unmount releases the store subscription. The probe establishes these primitives only. [React external stores](https://react.dev/reference/react/useSyncExternalStore) · [React portals](https://react.dev/reference/react-dom/createPortal) · [React hydration](https://react.dev/reference/react-dom/client/hydrateRoot)
 
 ## Routing and lifecycle
