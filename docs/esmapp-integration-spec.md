@@ -94,7 +94,7 @@ The generated child entry installs `WorkspaceAppProvider` once. Business pages c
 The host publishes a small read-only JSON projection for presentation state.
 
 ```tsx
-<ESMAppProvider getContext={() => ({ locale: 'en', theme: 'dark' })}>
+<ESMAppProvider context={{ locale: 'en', theme: 'dark' }}>
   <ESMApp app="commerce" />
 </ESMAppProvider>
 ```
