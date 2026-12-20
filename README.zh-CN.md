@@ -27,6 +27,21 @@ npm run dev
 
 三个 npm 包为 [运行时](https://www.npmjs.com/package/@norejs/esmapp)、[协议](https://www.npmjs.com/package/@norejs/esmapp-contract)和[构建 CLI](https://www.npmjs.com/package/@norejs/esmapp-build)。
 
+宿主业务开发者优先使用高层 React API。
+
+```tsx
+import { ESMApp, ESMAppOverlayHost, ESMAppProvider } from '@norejs/esmapp/esmapp-react'
+
+export function CatalogWorkspace({ plan, context }) {
+  return <ESMAppProvider context={context}>
+    <ESMAppOverlayHost />
+    <ESMApp plan={plan} app="catalog" base="/catalog" />
+  </ESMAppProvider>
+}
+```
+
+Next.js 宿主使用 `@norejs/esmapp/next` 的 `prepareNextESMApp` 准备 SSR plan。`prepareFragment`、`WorkspaceOutlet` 和 `FragmentMount` 属于自定义宿主的底层入口。
+
 ## Monorepo
 
 | 路径 | 内容 |

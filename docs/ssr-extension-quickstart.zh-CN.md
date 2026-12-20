@@ -52,12 +52,25 @@ npm start -- --port 4173
 
 参考宿主的开发启动方式见 [贡献指南](../CONTRIBUTING.md#run-the-reference-hosts)。
 
-## 4. 接进自己的宿主
+## 4. 在 React 宿主中消费
 
 在宿主项目安装运行时。
 
 ```sh
 npm install @norejs/esmapp@0.1.0-beta.3
+```
+
+React 宿主使用高层 facade 消费 plan。
+
+```tsx
+import { ESMApp, ESMAppOverlayHost, ESMAppProvider } from '@norejs/esmapp/esmapp-react'
+
+export function CatalogWorkspace({ plan, context }) {
+  return <ESMAppProvider context={context}>
+    <ESMAppOverlayHost />
+    <ESMApp plan={plan} app="catalog" base="/catalog" />
+  </ESMAppProvider>
+}
 ```
 
 服务端注册子应用。真实集成应使用应用自己的会话以及可在应用服务器端验证的服务间身份。
@@ -82,4 +95,4 @@ const result = await prepareFragment({
 })
 ```
 
-遇到 `plan` 时，React 宿主把同一个可序列化上下文传给 `WorkspaceProvider`，用 `WorkspaceOverlayHost` 创建统一弹层根，再交给 `WorkspaceOutlet`。业务应用入口用 `WorkspaceAppProvider` 和 `WorkspacePortal` 一次接入，页面继续使用原来的路由和组件。原生宿主在工作区输出 `plan.fragment.html`，为根设置 `data-esmapp-instance`，再用 `bootFragment` 或 `mountFragment` 激活。宿主处理 not-found、redirect 和服务错误。产品环境要替换示例权限与内存数据，并针对实际身份、域名、CSP 和切版流程完成联验。 [Node 宿主源码](../examples/node-host/host.mjs) · [Next.js 宿主源码](../examples/next-host/app/catalog/[[...path]]/page.jsx) · [完整规范](ssr-extension-spec.zh-CN.md)
+遇到 `plan` 时，React 宿主把同一个可序列化上下文传给 `ESMAppProvider`，用 `ESMAppOverlayHost` 创建统一弹层根，再交给 `ESMApp`。业务应用入口用 `WorkspaceAppProvider` 和 `WorkspacePortal` 一次接入，页面继续使用原来的路由和组件。Next.js 宿主可以使用 `@norejs/esmapp/next` 的 `prepareNextESMApp`，原生宿主也可以继续使用 `bootFragment` 或 `mountFragment`。宿主处理 not-found、redirect 和服务错误。产品环境要替换示例权限与内存数据，并针对实际身份、域名、CSP 和切版流程完成联验。 [Node 宿主源码](../examples/node-host/host.mjs) · [Next.js 宿主源码](../examples/next-host/app/catalog/[[...path]]/page.jsx) · [完整规范](ssr-extension-spec.zh-CN.md)

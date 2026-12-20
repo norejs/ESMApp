@@ -48,7 +48,7 @@ Deploy `dist/app/` with the application's runtime dependencies. Run `node dist/a
 
 The host uses a stable application URL. Each response identifies its `appVersion` and points to the assets of that build. The deployment manages traffic switches, rollback, API compatibility and asset retention.
 
-## 4. Install the host runtime
+## 4. Consume the application in a React host
 
 In the host project, install the runtime from npm. A React host uses its existing React 19 installation.
 
@@ -56,7 +56,20 @@ In the host project, install the runtime from npm. A React host uses its existin
 npm install @norejs/esmapp@0.1.0-beta.3
 ```
 
-Register the application on the server. Connect the authorization and credential callbacks to your own session and service identity.
+The server adapter prepares the current request. The React facade consumes the resulting plan.
+
+```tsx
+import { ESMApp, ESMAppOverlayHost, ESMAppProvider } from '@norejs/esmapp/esmapp-react'
+
+export function CatalogWorkspace({ plan, context }) {
+  return <ESMAppProvider context={context}>
+    <ESMAppOverlayHost />
+    <ESMApp plan={plan} app="catalog" base="/catalog" />
+  </ESMAppProvider>
+}
+```
+
+The lower-level server preparation API remains available for a custom host. Register the application on the server and connect authorization and credential callbacks to your own session and service identity.
 
 ```ts
 import { createRegistry, prepareFragment } from '@norejs/esmapp/server'
@@ -78,6 +91,23 @@ const result = await prepareFragment({
 })
 ```
 
-When `result.kind === 'plan'`, a React host can render it with `WorkspaceOutlet` inside one `WorkspaceProvider` and one `WorkspaceOverlayHost` from `@norejs/esmapp/workspace-react`. Pass a browser-side `transport` if business requests need to go through the host's authenticated API. The provider context should be the same serializable value returned by the registration callback. In a custom host, output `plan.fragment.html` into an element with `data-esmapp-instance` and activate it with `bootFragment` or `mountFragment` from `@norejs/esmapp/client`. Handle redirects, missing routes and errors in the host shell.
+When `result.kind === 'plan'`, pass the plan to `ESMApp`. Pass a browser-side `transport` through `ESMAppProvider` if business requests need to go through the host's authenticated API. The provider context should be the same serializable value returned by the registration callback. Custom hosts can use `WorkspaceOutlet`, `FragmentMount`, `bootFragment`, or `mountFragment` directly. Handle redirects, missing routes and errors in the host shell.
+
+## 5. Next.js host adapter
+
+Preserve the raw App Router address in a request header, then prepare the fragment with the published adapter.
+
+```tsx
+import { headers } from 'next/headers'
+import { prepareNextESMApp } from '@norejs/esmapp/next'
+
+const result = await prepareNextESMApp({
+  app: catalog,
+  headers,
+  origin: process.env.ESMAPP_HOST_ORIGIN,
+})
+```
+
+The adapter forwards the host cookie, keeps repeated query keys and calls the same `prepareESMApp` contract used by a Node host.
 
 The host checks entry access. The application checks business permissions and verifies the service identity. Validate both with the actual deployment's HTTPS, CSP, session and rollback policies. [Node host](../examples/node-host/host.mjs) · [Next.js host](../examples/next-host/) · [Protocol specification](ssr-extension-spec.md)

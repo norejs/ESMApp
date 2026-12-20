@@ -164,9 +164,11 @@ React Router 模板在服务器用 `createStaticHandler` 和 `StaticRouterProvid
 | --- | --- |
 | `@norejs/esmapp-contract` | TypeScript 平台类型、目标与地址编码、片段和资源验证 |
 | `@norejs/esmapp/app` | `createApp`、`checkManifest` |
-| `@norejs/esmapp/server` | `createRegistry`、`prepareFragment`、`childAddress`、`escapeJSON` |
+| `@norejs/esmapp/server` | `createRegistry`、`prepareESMApp`、`prepareFragment`、`childAddress`、`escapeJSON` |
 | `@norejs/esmapp/client` | `mountFragment`、`bootFragment`、`createPathnameNavigation` |
-| `@norejs/esmapp/react` | `FragmentMount` |
+| `@norejs/esmapp/react` | `WorkspaceAppProvider`、`WorkspacePortal`、`FragmentMount` |
+| `@norejs/esmapp/esmapp-react` | `ESMAppProvider`、`ESMApp`、`ESMAppOverlayHost` |
+| `@norejs/esmapp/next` | `createNextESMAppRequest`、`prepareNextESMApp` |
 | `@norejs/esmapp/node` | `listen`、`startApp` |
 | `@norejs/esmapp-build` | `defineESMApp`、构建与检查函数、`esmapp init/dev/build/check/start` |
 

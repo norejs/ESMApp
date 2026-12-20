@@ -151,9 +151,11 @@ The finite contract model covers the combinations enumerated by its tests. Brows
 | --- | --- |
 | `@norejs/esmapp-contract` | Platform types, address and target encoding, fragment validation |
 | `@norejs/esmapp/app` | `createApp`, `checkManifest` |
-| `@norejs/esmapp/server` | `createRegistry`, `prepareFragment`, `childAddress`, `escapeJSON` |
+| `@norejs/esmapp/server` | `createRegistry`, `prepareESMApp`, `prepareFragment`, `childAddress`, `escapeJSON` |
 | `@norejs/esmapp/client` | `mountFragment`, `bootFragment`, `createPathnameNavigation` |
-| `@norejs/esmapp/react` | `FragmentMount` |
+| `@norejs/esmapp/react` | `WorkspaceAppProvider`, `WorkspacePortal`, `FragmentMount` |
+| `@norejs/esmapp/esmapp-react` | `ESMAppProvider`, `ESMApp`, `ESMAppOverlayHost` |
+| `@norejs/esmapp/next` | `createNextESMAppRequest`, `prepareNextESMApp` |
 | `@norejs/esmapp/node` | `listen`, `startApp` |
 | `@norejs/esmapp-build` | `defineESMApp`, build and check functions, `esmapp init/dev/build/check/start` |
 

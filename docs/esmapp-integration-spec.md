@@ -19,10 +19,14 @@ The page author does not call `mountFragment` or `dispose`. A server adapter pre
 An ESMApp is a standard React application with a server entry and a browser entry. The build tool generates a full-stack artifact.
 
 ```ts
-export default defineESMApp({ routes, Providers })
+export default defineESMApp({
+  appId: 'commerce',
+  serverEntry: './src/entry.server.jsx',
+  clientEntry: './src/entry.client.jsx',
+})
 ```
 
-The child owns logical routes such as `/products` and `/products/:id`. It does not own the host prefix, deployment URL, service credentials, or shell navigation.
+The child owns logical routes such as `/products` and `/products/:id`. It does not own the host prefix, deployment URL, service credentials, or shell navigation. The generated template supplies the server and browser entry composition around these routes.
 
 The artifact contains a Fetch handler for the SSR fragment, browser ESM, CSS, assets, and business APIs. The same artifact can run as a separate service or be mounted in the host process.
 
