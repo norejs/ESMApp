@@ -1,7 +1,9 @@
 # Changelog
 
-## 0.1.0-beta.2
+## 0.1.0-beta.3
 
+- Add the framework-neutral Next.js request adapter with `createNextESMAppRequest` and `prepareNextESMApp`.
+- Add the canonical `defineESMApp` build authoring API while retaining `defineApp` compatibility.
 - Add the high-level `ESMAppProvider`, `ESMApp`, and `ESMAppOverlayHost` React facade.
 - Add `createESMAppRoute`, bidirectional host/child URL mapping, and `prepareESMApp` for server adapters.
 - Keep the lower-level fragment and workspace APIs available for custom hosts.

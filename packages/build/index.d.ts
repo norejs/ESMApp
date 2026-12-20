@@ -9,6 +9,7 @@ export interface AppConfig {
   serverPlugins?: PluginOption[]
 }
 export function defineApp(config: AppConfig): AppConfig
+export function defineESMApp(config: AppConfig): AppConfig
 export function initApp(destination: string): Promise<string>
 export function buildApp(directory?: string): Promise<ManifestV1>
 export function checkApp(directory?: string): Promise<ManifestV1>

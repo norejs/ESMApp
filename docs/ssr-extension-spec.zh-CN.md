@@ -4,7 +4,7 @@
 
 ESMApp 面向可信第一方子应用。子应用发布一个全栈应用，由同一个 Fetch handler 提供 SSR 片段、浏览器资源和业务 API。宿主保留页面外壳、入口授权和浏览器历史，在工作区内渲染片段并激活交互。React Router 7 Data Mode 是参考子应用模板，Node HTTP 和 Next.js App Router 是参考宿主。
 
-本规范对应仓库中的 `0.1.0-beta.2` 实现。Minister Frame 是独立方案，使用独立仓库与包。ESMApp 的浏览器代码在宿主页权限下执行，服务端代码仅在部署其 handler 的进程运行。
+本规范对应仓库中的 `0.1.0-beta.3` 实现。Minister Frame 是独立方案，使用独立仓库与包。ESMApp 的浏览器代码在宿主页权限下执行，服务端代码仅在部署其 handler 的进程运行。
 
 ## 1. 责任与分层
 
@@ -168,7 +168,7 @@ React Router 模板在服务器用 `createStaticHandler` 和 `StaticRouterProvid
 | `@norejs/esmapp/client` | `mountFragment`、`bootFragment`、`createPathnameNavigation` |
 | `@norejs/esmapp/react` | `FragmentMount` |
 | `@norejs/esmapp/node` | `listen`、`startApp` |
-| `@norejs/esmapp-build` | `defineApp`、构建与检查函数、`esmapp init/dev/build/check/start` |
+| `@norejs/esmapp-build` | `defineESMApp`、构建与检查函数、`esmapp init/dev/build/check/start` |
 
 子应用开发者从模板编写页面、路由、loader/action 和服务端逻辑。框架开发者在契约与端口上维护互操作。宿主集成人员注册路径和公开入口，接入实际授权及 API 传输。React Router Data Mode 保留服务端静态处理、容器级激活和内存路由控制。TanStack Router 一项独立实验验证了显式工作区，保留为备选。TanStack Start、React Router Framework Mode 和其他子应用框架需要各自提供契约适配器。 [React Router Data Mode](https://reactrouter.com/start/modes) · [Vite SSR](https://vite.dev/guide/ssr) · [路由实验](../experiments/router-comparison/README.md)
 

@@ -1,6 +1,6 @@
 {
   "name": "@norejs/esmapp",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "description": "Full-stack application and host runtime for ESMApp.",
   "type": "module",
   "license": "MIT",
@@ -19,10 +19,11 @@
     "./workspace-react": { "types": "./workspace-react.d.ts", "default": "./workspace-react.js" },
     "./esmapp-react": { "types": "./esmapp-react.d.ts", "default": "./esmapp-react.js" },
     "./route": { "types": "./route.d.ts", "default": "./route.js" },
+    "./next": { "types": "./next.d.ts", "default": "./next.js" },
     "./node": { "types": "./node.d.ts", "default": "./node.js" }
   },
   "files": ["*.js", "*.d.ts"],
-  "dependencies": { "@norejs/esmapp-contract": "0.1.0-beta.2" },
+  "dependencies": { "@norejs/esmapp-contract": "0.1.0-beta.3" },
   "peerDependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },
   "peerDependenciesMeta": { "react": { "optional": true }, "react-dom": { "optional": true } }
 }

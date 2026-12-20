@@ -7,7 +7,7 @@
 ## 1. 用 npm 创建应用
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.2 -- esmapp init catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.3 -- esmapp init catalog
 cd catalog
 npm install
 npm run dev
@@ -18,9 +18,9 @@ npm run dev
 ## 2. 编写全栈应用
 
 ```ts
-import { defineApp } from '@norejs/esmapp-build'
+import { defineESMApp } from '@norejs/esmapp-build'
 
-export default defineApp({
+export default defineESMApp({
   appId: 'catalog',
   serverEntry: './src/entry.server.jsx',
   clientEntry: './src/entry.client.jsx',
@@ -57,7 +57,7 @@ npm start -- --port 4173
 在宿主项目安装运行时。
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.2
+npm install @norejs/esmapp@0.1.0-beta.3
 ```
 
 服务端注册子应用。真实集成应使用应用自己的会话以及可在应用服务器端验证的服务间身份。

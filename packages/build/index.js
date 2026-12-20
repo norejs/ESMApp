@@ -13,6 +13,10 @@ export function defineApp(config) {
   return config
 }
 
+export function defineESMApp(config) {
+  return defineApp(config)
+}
+
 function projectFile(root, value) {
   const file = resolve(root, value)
   if (!file.startsWith(root + sep)) throw new TypeError('Application entry must be inside the project')

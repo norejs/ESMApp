@@ -2,7 +2,7 @@
 
 [简体中文](ssr-extension-spec.zh-CN.md)
 
-This specification describes `0.1.0-beta.2`. ESMApp embeds trusted first-party applications. A single application Fetch handler serves SSR fragments, browser assets and business APIs. Hosts own the page shell, entry authorization and browser history. The browser hydrates each workspace in the host document, with the host document's permissions. Application server code runs in the process where its handler is deployed.
+This specification describes `0.1.0-beta.3`. ESMApp embeds trusted first-party applications. A single application Fetch handler serves SSR fragments, browser assets and business APIs. Hosts own the page shell, entry authorization and browser history. The browser hydrates each workspace in the host document, with the host document's permissions. Application server code runs in the process where its handler is deployed.
 
 ## 1. Layers and responsibilities
 
@@ -155,6 +155,6 @@ The finite contract model covers the combinations enumerated by its tests. Brows
 | `@norejs/esmapp/client` | `mountFragment`, `bootFragment`, `createPathnameNavigation` |
 | `@norejs/esmapp/react` | `FragmentMount` |
 | `@norejs/esmapp/node` | `listen`, `startApp` |
-| `@norejs/esmapp-build` | `defineApp`, build and check functions, `esmapp init/dev/build/check/start` |
+| `@norejs/esmapp-build` | `defineESMApp`, build and check functions, `esmapp init/dev/build/check/start` |
 
 React Router Data Mode is the reference application framework. TanStack Router remains an experimental alternative. Other routers or frameworks can supply adapters against these ports. Replace demo identities and in-memory data before deployment and validate real permissions, HTTPS, CSP and rollback. [Install from npm and integrate](ssr-extension-quickstart.md) · [Router experiment](../experiments/router-comparison/README.md)

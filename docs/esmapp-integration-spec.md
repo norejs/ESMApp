@@ -48,6 +48,21 @@ createESMAppRoute('/app')
 
 The host framework supplies the mount boundary. React Router can provide it through a `Route` match, Next.js can provide it through its route adapter, and a custom host can provide a resolver. A `Route` component is not an ESMApp requirement.
 
+The Next.js adapter reads the address preserved by the App Router boundary and creates the server request used by `prepareNextESMApp`.
+
+```tsx
+import { headers } from 'next/headers'
+import { prepareNextESMApp } from '@norejs/esmapp/next'
+
+const result = await prepareNextESMApp({
+  app: commerce,
+  headers,
+  origin: process.env.ESMAPP_HOST_ORIGIN,
+})
+```
+
+The adapter keeps repeated query keys and their order. It forwards the host cookie to the server-side application transport. The client side of the workspace continues to use the normal `ESMApp` facade.
+
 Custom mapping is a function with two directions.
 
 ```ts
