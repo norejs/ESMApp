@@ -5,7 +5,10 @@ import { build, loadConfigFromFile } from 'vite'
 import { checkManifest } from '@norejs/esmapp/app'
 import { protocolMajor, validId, validPath } from '@norejs/esmapp-contract'
 
-const template = new URL('./template/', import.meta.url)
+const templates = new Map([
+  ['starter', new URL('./template/', import.meta.url)],
+  ['catalog', new URL('./template-catalog/', import.meta.url)],
+])
 const readJSON = async path => JSON.parse(await readFile(path, 'utf8'))
 const outputAt = root => resolve(root, 'dist/app')
 
@@ -23,14 +26,23 @@ function projectFile(root, value) {
   return file
 }
 
-export async function initApp(destination) {
+export async function initApp(destination, { template = 'starter', appId, force = false } = {}) {
   const root = resolve(destination)
   const name = root.split(sep).at(-1)
   if (!validId(name)) throw new TypeError('Use an application directory name with letters, digits, - or _')
-  await mkdir(root)
-  await cp(template, root, { recursive: true })
+  if (!templates.has(template)) throw new TypeError('Unknown ESMApp template: ' + template)
+  const applicationId = appId ?? name
+  if (!validId(applicationId)) throw new TypeError('Use an appId with letters, digits, - or _')
+  try {
+    await mkdir(root)
+  } catch (error) {
+    if (!force || error.code !== 'EEXIST') throw error
+    await rm(root, { recursive: true, force: true })
+    await mkdir(root)
+  }
+  await cp(templates.get(template), root, { recursive: true })
   const config = resolve(root, 'esmapp.config.ts')
-  await writeFile(config, (await readFile(config, 'utf8')).replace('APP_ID', name))
+  await writeFile(config, (await readFile(config, 'utf8')).replace('APP_ID', applicationId))
   const packageFile = resolve(root, 'package.json')
   const pkg = await readJSON(packageFile)
   pkg.name = name.toLowerCase()

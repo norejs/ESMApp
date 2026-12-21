@@ -18,13 +18,19 @@ ESMApp 是面向可信第一方应用的轻量全栈嵌入框架。子应用通�
 
 ## 安装与试用
 
-使用 Node.js 22.12 或更新版本。从 npm 安装 CLI 并生成一个商品应用。
+使用 Node.js 22.12 或更新版本。从 npm 安装 CLI 并生成一个通用 ESMApp 子应用。
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.4 -- esmapp init catalog
-cd catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.5 -- esmapp init workspace
+cd workspace
 npm install
 npm run dev
+```
+
+CLI 也提供商品目录模板用于本地验收。
+
+```sh
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.5 -- esmapp init catalog-demo --template catalog
 ```
 
 三个 npm 包为 [运行时](https://www.npmjs.com/package/@norejs/esmapp)、[协议](https://www.npmjs.com/package/@norejs/esmapp-contract)和[构建 CLI](https://www.npmjs.com/package/@norejs/esmapp-build)。

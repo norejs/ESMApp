@@ -2,18 +2,18 @@
 
 [简体中文](ssr-extension-quickstart.zh-CN.md)
 
-Use Node.js 22.12 or later. This guide uses the published npm packages. The reference catalog uses React Router 7 Data Mode for a product list, a detail page, an inventory form and a lazy-loaded dialog.
+Use Node.js 22.12 or later. This guide uses the published npm packages and the general React Router 7 Data Mode starter.
 
 ## 1. Create an application
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.4 -- esmapp init catalog
-cd catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.5 -- esmapp init workspace
+cd workspace
 npm install
 npm run dev
 ```
 
-Open [the product detail](http://127.0.0.1:4173/products/1). The template uses demo authorization and in-memory data. `esmapp dev` builds and starts a preview. Restart it after code changes.
+Open [the starter workspace](http://127.0.0.1:4173/). The template uses local in-memory data. `esmapp dev` builds and starts a preview. Restart it after code changes.
 
 ## 2. Develop the workspace
 
@@ -21,7 +21,7 @@ Open [the product detail](http://127.0.0.1:4173/products/1). The template uses d
 import { defineESMApp } from '@norejs/esmapp-build'
 
 export default defineESMApp({
-  appId: 'catalog',
+  appId: 'workspace',
   serverEntry: './src/entry.server.jsx',
   clientEntry: './src/entry.client.jsx',
 })
@@ -32,7 +32,7 @@ export default defineESMApp({
 | `src/routes.jsx` | Pages, routes, loaders and actions. `AppLink` generates navigable host URLs. |
 | `src/entry.server.jsx` | Authorization, SSR, business data and API handlers. Keep database access and secrets here or in `*.server.*` modules. |
 | `src/entry.client.jsx` | Hydrate the workspace with server loader data, subscribe to host navigation and call the API with `context.request()`. |
-| `src/workspace.css` | Scope styles to the application. Use the host's `overlayRoot` for component libraries that take a portal target. |
+| `src/app.css` | Scope styles to the application. Use the host's `overlayRoot` for component libraries that take a portal target. |
 
 Use `href` for host navigation, build-time imports or `asset` for static resources, and `request` for business APIs. Each uses its own base URL. Create mutable instance state in `activate(context)`. Release application-owned listeners, timers and overlays in `dispose()`. [Template browser entry](../packages/build/template/src/entry.client.jsx)
 
@@ -53,7 +53,7 @@ The host uses a stable application URL. Each response identifies its `appVersion
 In the host project, install the runtime from npm. A React host uses its existing React 19 installation.
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.4
+npm install @norejs/esmapp@0.1.0-beta.5
 ```
 
 The server adapter prepares the current request. The React facade consumes the resulting plan.
@@ -61,10 +61,10 @@ The server adapter prepares the current request. The React facade consumes the r
 ```tsx
 import { ESMApp, ESMAppOverlayHost, ESMAppProvider } from '@norejs/esmapp/esmapp-react'
 
-export function CatalogWorkspace({ plan, context }) {
+export function Workspace({ plan, context }) {
   return <ESMAppProvider context={context}>
     <ESMAppOverlayHost />
-    <ESMApp plan={plan} app="catalog" base="/catalog" />
+    <ESMApp plan={plan} app="workspace" base="/workspace" />
   </ESMAppProvider>
 }
 ```

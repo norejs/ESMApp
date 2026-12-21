@@ -5,7 +5,7 @@ import type { WorkspaceStore } from './workspace.js'
 import type { ESMAppRouteResolver } from './route.js'
 export type WorkspacePhase = 'loading' | 'ready' | 'failed' | 'disposed'
 export interface WorkspaceStatus { phase: WorkspacePhase; appId?: string; instanceId?: string; code?: string }
-export interface WorkspaceDiagnostic extends WorkspaceStatus { stage: string; recoverable: boolean; retry: 'same-plan' | 'refetch' | 'reload' | 'none'; requestId?: number; generation?: number; resource?: string; cause?: unknown }
+export interface WorkspaceDiagnostic extends WorkspaceStatus { stage: string; code?: string; recoverable: boolean; retry: 'same-plan' | 'refetch' | 'reload' | 'none'; requestId?: number; generation?: number; resource?: string; cause?: unknown }
 export interface WorkspaceProviderProps { children?: ReactNode; context?: JSONValue | WorkspaceStore; navigation?: NavigationPort; hostNavigation?: HostNavigationPort; transport?: RequestTransport; onStatus?(status: WorkspaceStatus): void; onDiagnostic?(diagnostic: WorkspaceDiagnostic): void }
 export function WorkspaceProvider(props: WorkspaceProviderProps): ReactElement
 export function useWorkspaceRuntime(): { context: WorkspaceStore; navigation?: NavigationPort; hostNavigation?: HostNavigationPort; transport: RequestTransport; overlayHost: HTMLElement | null }

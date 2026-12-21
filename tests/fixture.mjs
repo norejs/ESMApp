@@ -24,7 +24,7 @@ export async function packedCatalog() {
     await exec('npm', ['install', '--prefer-offline', '--no-audit', '--no-fund',
       ...tarballs.map(archive => resolve(output, archive.filename)),
     ], { cwd: bootstrap })
-    await exec(resolve(bootstrap, 'node_modules/.bin/esmapp'), ['init', dir], { cwd: temp })
+    await exec(resolve(bootstrap, 'node_modules/.bin/esmapp'), ['init', dir, '--template', 'catalog'], { cwd: temp })
     const pkg = JSON.parse(await readFile(resolve(dir, 'package.json'), 'utf8'))
     for (const section of [pkg.dependencies, pkg.devDependencies]) {
       for (const name of Object.keys(section)) {

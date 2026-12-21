@@ -1,61 +1,55 @@
 import React, { useEffect } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { bootFragment } from '@norejs/esmapp/client'
 import { WorkspaceAppProvider } from '@norejs/esmapp/react'
 import { routes } from './routes.jsx'
-import './workspace.css'
+import './app.css'
 
 const address = value => value.pathname + value.search + value.hash
 
 export function activate(context) {
-  const host = { href: context.href, navigate: context.navigate }
   const router = createMemoryRouter(routes({
-    host, assetBase: new URL(/* @vite-ignore */ '.', import.meta.url).href,
-    async read(id, signal) {
-      const response = await context.request(id ? 'products/' + encodeURIComponent(id) : 'products', { signal })
+    host: { href: context.href, navigate: context.navigate },
+    read: async (id, signal) => {
+      const response = await context.request(id ? 'records/' + encodeURIComponent(id) : 'records', { signal })
       if (!response.ok) throw response
       return response.json()
     },
-    async save(id, stock, signal) {
-      const response = await context.request('products/' + encodeURIComponent(id), {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stock }), signal,
-      })
-      if ([403, 422].includes(response.status)) return response.json()
-      if (!response.ok) throw response
-      return response.json()
-    },
-  }), { initialEntries: [address(context.target.address)], hydrationData: context.snapshot })
+  }), {
+    initialEntries: [address(context.target.address)],
+    hydrationData: context.snapshot,
+  })
   const ready = Promise.withResolvers()
   let unsubscribe
-  let hydrationError
   let committed = address(context.target.address)
+  let root
   function sync() {
     const next = address(context.location.getSnapshot())
     if (next === committed) return
     committed = next
-    void router.navigate(next, { replace: true }).catch(context.reportError)
+    void router.navigate(next, { replace: true }).catch(error => context.reportError(error, {
+      stage: 'activation', recoverable: true, retry: 'same-plan',
+    }))
   }
-  function Root() {
+  function Application() {
     useEffect(() => {
-      if (context.signal.aborted || hydrationError) return
-      unsubscribe = context.location.subscribe(sync)
-      sync()
-      ready.resolve()
+      try {
+        if (context.signal.aborted) return
+        unsubscribe = context.location.subscribe(sync)
+        sync()
+        ready.resolve()
+      } catch (error) {
+        ready.reject(error)
+        context.reportError(error, { stage: 'activation', recoverable: true, retry: 'same-plan' })
+      }
+      return () => unsubscribe?.()
     }, [])
     return <WorkspaceAppProvider context={context}><RouterProvider router={router}/></WorkspaceAppProvider>
   }
-  const root = hydrateRoot(context.root, <Root/>, {
+  root = hydrateRoot(context.root, <Application/>, {
     identifierPrefix: context.identifierPrefix,
-    onRecoverableError(error) {
-      hydrationError = error
-      ready.reject(error)
-      context.reportError(error, { stage: 'hydration', recoverable: true, retry: 'same-plan' })
-    },
-    onUncaughtError(error) {
-      ready.reject(error)
-      context.reportError(error, { stage: 'hydration', recoverable: false, retry: 'refetch' })
-    },
+    onRecoverableError: error => context.reportError(error, { stage: 'hydration', recoverable: true, retry: 'same-plan' }),
+    onUncaughtError: error => context.reportError(error, { stage: 'hydration', recoverable: false, retry: 'refetch' }),
   })
   return {
     ready: ready.promise,
@@ -65,11 +59,4 @@ export function activate(context) {
       root.unmount()
     },
   }
-}
-
-export function preview(config) {
-  bootFragment({
-    ...config, root: document.getElementById('workspace'), status: document.getElementById('error'),
-    overlayRoot: document.getElementById('overlays'),
-  })
 }

@@ -109,6 +109,18 @@ function withStage(error, stage) {
   return wrapped
 }
 
+export function validateActivationHandle(value) {
+  const invalid = !value || typeof value !== 'object' || typeof value.then === 'function'
+    || typeof value.dispose !== 'function' || typeof value.ready?.then !== 'function'
+  if (invalid) {
+    const error = new TypeError('activate() must synchronously return { ready, dispose }')
+    error.code = 'ESMAPP_ACTIVATION_INVALID'
+    error.esmappStage = 'activation'
+    throw error
+  }
+  return value
+}
+
 export function mountFragment({
   plan, root, overlayRoot, navigation, transport = fetch, hostContext, onStatus, onDiagnostic,
   onError = console.error, timeoutMs = 10_000,
@@ -167,7 +179,7 @@ export function mountFragment({
       current()
       if (typeof module.activate !== 'function') throw new TypeError('ESMApp entry does not export activate')
       failureStage = 'activation'
-      activation = module.activate({
+      activation = validateActivationHandle(module.activate({
         root, overlayRoot, target: fragment.target, snapshot: fragment.snapshot,
         hostContext: contextStore?.getSnapshot?.() ?? null,
         getHostContext: () => contextStore?.getSnapshot?.() ?? null,
@@ -187,11 +199,11 @@ export function mountFragment({
         reportError(error, options = {}) {
           if (signal.aborted) return
           const stage = options.stage ?? 'activation'
-          onDiagnostic?.({ stage, recoverable: options.recoverable ?? false,
+          onDiagnostic?.({ stage, code: error?.code ?? 'ESMAPP_APPLICATION_ERROR', recoverable: options.recoverable ?? false,
             retry: options.retry ?? 'same-plan', cause: error })
           onError(error)
         },
-      })
+      }))
       await interruptible(Promise.resolve(activation.ready), signal)
       current()
       clearTimeout(timeout)
@@ -204,7 +216,7 @@ export function mountFragment({
       if (!failed) {
         failed = true
         const stage = error?.esmappStage ?? failureStage
-        onDiagnostic?.({ stage, recoverable: stage === 'stylesheet', retry: 'refetch', cause: error })
+        onDiagnostic?.({ stage, code: error?.code ?? 'ESMAPP_ACTIVATION_FAILED', recoverable: stage === 'stylesheet', retry: 'refetch', cause: error })
         onStatus?.({ phase: 'failed', code: error?.code })
       }
       handle.dispose(error, { notify: false })

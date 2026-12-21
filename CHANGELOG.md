@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.5
+
+- Validate that `activate()` synchronously returns a `ready` promise and an idempotent `dispose` function.
+- Add a general starter template for `esmapp init` and keep the catalog fixture behind `--template catalog`.
+- Extend the CLI with `--template`, `--app-id`, `--package-manager` and `--force` options.
+
 ## 0.1.0-beta.4
 
 - Add the framework-neutral `HostNavigationPort` and `createHostNavigationPort` for stale-plan reconciliation across host routers.

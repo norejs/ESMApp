@@ -1,5 +1,6 @@
 import type { MountPlan, NavigationPort } from '@norejs/esmapp-contract'
 export function createPathnameNavigation(base: string, browser?: Window): NavigationPort & { dispose(): void }
+export function validateActivationHandle(value: unknown): { ready: Promise<void>; dispose(): void }
 export type RequestTransport = (url: string, options: RequestInit) => Promise<Response>
 export interface MountOptions {
   plan: MountPlan

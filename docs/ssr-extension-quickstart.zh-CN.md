@@ -2,18 +2,18 @@
 
 [English](ssr-extension-quickstart.md)
 
-示例业务是商品目录。子应用使用 React Router 7，有列表、详情、库存表单和一个按需加载的弹层内容。同一个构建可以独立运行，也可以由 Node 或 Next.js 宿主消费。需要 Node.js 22.12 或更高版本。
+快速开始使用通用 starter。子应用使用 React Router 7，包含 SSR、浏览器激活和多个内部路由。同一个构建可以独立运行，也可以由 Node 或 Next.js 宿主消费。需要 Node.js 22.12 或更高版本。
 
 ## 1. 用 npm 创建应用
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.4 -- esmapp init catalog
-cd catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.5 -- esmapp init workspace
+cd workspace
 npm install
 npm run dev
 ```
 
-打开 `http://127.0.0.1:4173/products/1`。模板默认使用演示身份与应用进程内存数据。`esmapp dev` 每次启动执行构建并预览，修改代码后重启即可。
+打开 `http://127.0.0.1:4173/`。模板使用应用进程内存数据。`esmapp dev` 每次启动执行构建并预览，修改代码后重启即可。
 
 ## 2. 编写全栈应用
 
@@ -21,7 +21,7 @@ npm run dev
 import { defineESMApp } from '@norejs/esmapp-build'
 
 export default defineESMApp({
-  appId: 'catalog',
+  appId: 'workspace',
   serverEntry: './src/entry.server.jsx',
   clientEntry: './src/entry.client.jsx',
 })
@@ -32,7 +32,7 @@ export default defineESMApp({
 | `src/routes.jsx` | 页面、路由、loader/action 和 React UI。应用内链接复用模板的 `AppLink`，以宿主地址渲染真实链接 |
 | `src/entry.server.jsx` | 应用身份、SSR、访问业务数据与 API。数据库连接和密钥在这里或 `*.server.*` 中使用 |
 | `src/entry.client.jsx` | 激活容器、使用 SSR 的 `loaderData`、订阅宿主 URL、通过 `context.request` 访问业务 API |
-| `src/workspace.css` | 为应用样式使用独立前缀。弹层需要 portal 时使用宿主提供的 `overlayRoot` |
+| `src/app.css` | 为应用样式使用独立前缀。弹层需要 portal 时使用宿主提供的 `overlayRoot` |
 
 在应用代码中通过 `href` 生成链接，通过构建导入或 `asset` 使用静态资源，通过 `request` 调用 API。这样宿主深链、子应用资源和业务请求各自沿正确的基址执行。业务可以扩展普通服务端 HTTP 逻辑，通过应用端工厂的 `api` 或自己的 Fetch handler 暴露接口。
 
@@ -57,7 +57,7 @@ npm start -- --port 4173
 在宿主项目安装运行时。
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.4
+npm install @norejs/esmapp@0.1.0-beta.5
 ```
 
 React 宿主使用高层 facade 消费 plan。
@@ -65,10 +65,10 @@ React 宿主使用高层 facade 消费 plan。
 ```tsx
 import { ESMApp, ESMAppOverlayHost, ESMAppProvider } from '@norejs/esmapp/esmapp-react'
 
-export function CatalogWorkspace({ plan, context }) {
+export function Workspace({ plan, context }) {
   return <ESMAppProvider context={context}>
     <ESMAppOverlayHost />
-    <ESMApp plan={plan} app="catalog" base="/catalog" />
+    <ESMApp plan={plan} app="workspace" base="/workspace" />
   </ESMAppProvider>
 }
 ```
