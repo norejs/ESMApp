@@ -6,7 +6,7 @@ Embed a trusted first-party application as a server-rendered workspace. The appl
 
 ![ESMApp architecture](docs/architecture.en.svg)
 
-[Quickstart](docs/ssr-extension-quickstart.md) · [Child author guide](docs/child-author-guide.md) · [Host integration guide](docs/host-integration-guide.md) · [Troubleshooting](docs/troubleshooting.md) · [Published protocol](docs/ssr-extension-spec.md) · [ESMApp Integration Spec](docs/esmapp-integration-spec.md) · [Workspace Integration Spec](docs/workspace-integration-spec.md) · [Next optimization requirements](docs/next-optimization-requirements.zh-CN.md) · [Optimization spec](docs/next-optimization-spec.md) · [Illustrated architecture](docs/architecture.en.html) · [Changelog](CHANGELOG.md)
+[Quickstart](docs/ssr-extension-quickstart.md) · [Child author guide](docs/child-author-guide.md) · [Host integration guide](docs/host-integration-guide.md) · [Troubleshooting](docs/troubleshooting.md) · [Sandbox experiment](docs/sandbox-experiment.md) · [Published protocol](docs/ssr-extension-spec.md) · [ESMApp Integration Spec](docs/esmapp-integration-spec.md) · [Workspace Integration Spec](docs/workspace-integration-spec.md) · [Next optimization requirements](docs/next-optimization-requirements.zh-CN.md) · [Optimization spec](docs/next-optimization-spec.md) · [Illustrated architecture](docs/architecture.en.html) · [Changelog](CHANGELOG.md)
 
 ## Create an application from npm
 
@@ -34,6 +34,7 @@ The React host consumes the prepared plan with `ESMApp` and `ESMAppProvider`. Ne
 | [`@norejs/esmapp`](https://www.npmjs.com/package/@norejs/esmapp) | Application, host, browser, React and Node entry points |
 | [`@norejs/esmapp-contract`](https://www.npmjs.com/package/@norejs/esmapp-contract) | Transport types and platform helpers |
 | [`@norejs/esmapp-build`](https://www.npmjs.com/package/@norejs/esmapp-build) | CLI, Vite build and React Router template |
+| `@norejs/esmapp-sandbox` | Experimental opt-in build-time global virtualization |
 
 See the [Node host](examples/node-host/host.mjs), [Next.js host](examples/next-host/) and [browser tests](tests/). The activation code runs with the host page's browser permissions. Use ESMApp for trusted applications and verify production sessions, CSP and rollout in the target deployment. [Minister Frame](https://github.com/norejs/next-microapp) provides a separate iframe integration path for existing Web applications.
 

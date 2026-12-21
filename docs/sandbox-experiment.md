@@ -1,0 +1,52 @@
+# ESMApp Sandbox experiment
+
+`@norejs/esmapp-sandbox` is an optional experimental package. It does not
+change the default ESMApp runtime. The package rewrites selected unresolved
+browser globals in first-party browser modules and resolves them through a
+runtime object.
+
+```ts
+import { esmappSandboxPlugin } from '@norejs/esmapp-sandbox'
+
+export default {
+  plugins: [esmappSandboxPlugin({
+    include: ['/src/'],
+    exclude: [/node_modules/],
+  })],
+}
+```
+
+The generated source uses calls such as:
+
+```ts
+__esmappSandboxRuntime.getWindow(__esmappSandboxRuntime.rawWindow)
+__esmappSandboxRuntime.getDocument(__esmappSandboxRuntime.rawDocument)
+__esmappSandboxRuntime.getFetch(__esmappSandboxRuntime.rawWindow)
+```
+
+The browser entry installs a runtime before transformed code runs.
+
+```ts
+const runtime = createSandboxRuntime({
+  instanceId: 'catalog',
+  policy: { window: 'proxy', storagePrefix: 'esmapp' },
+})
+
+const remove = installSandboxRuntime(runtime)
+```
+
+The default runtime forwards to the original browser objects. A policy can
+provide a proxy, scoped storage, request handling or history handling.
+
+## Scope
+
+The first experiment covers AST scope analysis, first-party source rewriting,
+window/document resolution, scoped storage, fetch and history adapters. It
+skips `node_modules` by default. Third-party packages require explicit include
+configuration and separate compatibility tests.
+
+The package is capability virtualization. It does not provide a security Realm
+or a complete JavaScript sandbox. Dynamic `eval` and `Function` calls,
+untransformed modules, DOM brand checks and module-level singleton state remain
+outside this experiment. Minister Frame remains the isolation solution for
+untrusted or cross-origin applications.

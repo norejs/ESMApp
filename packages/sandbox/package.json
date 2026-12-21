@@ -1,0 +1,29 @@
+{
+  "name": "@norejs/esmapp-sandbox",
+  "version": "0.1.0-experimental.0",
+  "description": "Optional build-time global virtualization for trusted ESMApp applications.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.12" },
+  "repository": { "type": "git", "url": "git+https://github.com/norejs/ESMApp.git", "directory": "packages/sandbox" },
+  "homepage": "https://github.com/norejs/ESMApp#readme",
+  "bugs": { "url": "https://github.com/norejs/ESMApp/issues" },
+  "publishConfig": { "access": "public" },
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" }
+  },
+  "files": ["index.js", "index.d.ts", "README.md"],
+  "scripts": { "test": "node --test sandbox.test.mjs" },
+  "dependencies": {
+    "@babel/generator": "7.29.21",
+    "@babel/parser": "7.29.21",
+    "@babel/traverse": "7.29.20",
+    "@babel/types": "7.29.0"
+  },
+  "peerDependencies": {
+    "@norejs/esmapp": ">=0.1.0-beta.8"
+  },
+  "peerDependenciesMeta": {
+    "@norejs/esmapp": { "optional": true }
+  }
+}

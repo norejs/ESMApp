@@ -19,7 +19,7 @@
     "test:next": "node tests/next-host.mjs",
     "test:protocol": "node --test tests/protocol.test.mjs",
     "pack:verified": "node tests/full-stack.mjs --pack",
-    "test:types": "tsc --noEmit --strict --module nodenext --moduleResolution nodenext --lib es2024,dom packages/contract/index.d.ts packages/runtime/*.d.ts packages/build/index.d.ts"
+    "test:types": "tsc --noEmit --strict --module nodenext --moduleResolution nodenext --lib es2024,dom packages/contract/index.d.ts packages/runtime/*.d.ts packages/build/index.d.ts packages/sandbox/index.d.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { createSandboxRuntime, esmappSandboxPlugin, installSandboxRuntime, rewriteSandboxGlobals } from './index.js'
+
+test('rewriteSandboxGlobals respects local bindings and property names', () => {
+  const source = `const window = 'local'; export function read() { const object = { window: 'property' }; return [window, globalThis.window, document.title, object.window, fetch('/items')] }`
+  const result = rewriteSandboxGlobals(source, { id: '/src/app.tsx' })
+  assert.equal(result.changed, true)
+  assert.match(result.code, /const window = 'local'/)
+  assert.match(result.code, /__esmappSandboxRuntime\.getGlobalThis/)
+  assert.match(result.code, /__esmappSandboxRuntime\.getDocument/)
+  assert.match(result.code, /__esmappSandboxRuntime\.getFetch/)
+  assert.match(result.code, /object\.window/)
+})
+
+test('sandbox runtime defaults to raw objects and can opt into a window proxy', () => {
+  const storage = new Map()
+  const rawWindow = {
+    document: { title: 'raw' },
+    localStorage: {
+      getItem: key => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+      removeItem: key => storage.delete(key),
+      key: () => null,
+      length: 0,
+    },
+    fetch: async () => Response.json({ ok: true }),
+    history: { pushState() {} },
+  }
+  const rawGlobalThis = { window: rawWindow }
+  const passthrough = createSandboxRuntime({ rawGlobalThis, rawWindow, rawDocument: rawWindow.document })
+  assert.equal(passthrough.getWindow(), rawWindow)
+  assert.equal(passthrough.getDocument(), rawWindow.document)
+
+  const proxy = createSandboxRuntime({
+    rawGlobalThis, rawWindow, rawDocument: rawWindow.document,
+    instanceId: 'catalog', policy: { window: 'proxy', storagePrefix: 'esmapp' },
+  })
+  assert.notEqual(proxy.getWindow(), rawWindow)
+  assert.equal(proxy.getWindow(), proxy.getWindow())
+  proxy.getStorage().setItem('theme', 'dark')
+  assert.equal(storage.get('esmapp:catalog:theme'), 'dark')
+})
+
+test('sandbox runtime installation is reversible', () => {
+  const target = {}
+  const runtime = createSandboxRuntime({ rawGlobalThis: target, rawWindow: {} })
+  const remove = installSandboxRuntime(runtime, target)
+  assert.equal(target.__esmappSandboxRuntime, runtime)
+  remove()
+  assert.equal(Object.hasOwn(target, '__esmappSandboxRuntime'), false)
+})
+
+test('plugin transforms selected source modules and skips node_modules by default', () => {
+  const plugin = esmappSandboxPlugin({ include: ['/src/'] })
+  assert.ok(plugin.transform(`export const value = window.location`, '/project/src/app.jsx'))
+  assert.equal(plugin.transform(`export const value = window.location`, '/project/node_modules/pkg/index.js'), null)
+})
