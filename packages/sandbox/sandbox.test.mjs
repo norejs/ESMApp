@@ -54,6 +54,22 @@ test('document proxy preserves native setter receivers', () => {
   assert.equal(title, 'updated')
 })
 
+test('window and globalThis proxies preserve linked browser identities and properties', () => {
+  const rawDocument = { title: 'raw' }
+  const rawWindow = { document: rawDocument }
+  const rawGlobalThis = { window: rawWindow }
+  Object.defineProperty(rawGlobalThis, 'hiddenBrowserValue', { value: 42, enumerable: false })
+  const runtime = createSandboxRuntime({
+    rawGlobalThis, rawWindow, rawDocument,
+    policy: { window: 'proxy', document: 'proxy', globalThis: 'proxy' },
+  })
+  assert.equal(runtime.getWindow().document, runtime.getDocument())
+  assert.equal(runtime.getWindow().window, runtime.getWindow())
+  assert.equal(runtime.getGlobalThis().window, runtime.getWindow())
+  assert.equal(runtime.getGlobalThis().document, runtime.getDocument())
+  assert.equal(runtime.getGlobalThis().hiddenBrowserValue, 42)
+})
+
 test('host policy hooks can observe and customize window, fetch, storage and history', async () => {
   const events = []
   const rawWindow = {

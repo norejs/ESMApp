@@ -127,9 +127,13 @@ export function createSandboxRuntime({
   const context = Object.freeze({ appId, instanceId, root, overlayRoot, rawGlobalThis, rawWindow, rawDocument })
   const windowPolicy = policy.window && typeof policy.window === 'object' ? policy.window : null
   const documentPolicy = policy.document && typeof policy.document === 'object' ? policy.document : null
+  let globalThisProxy = rawGlobalThis
   const windowProxy = (policy.window === 'proxy' || windowPolicy)
     ? new Proxy(rawWindow, {
       get(target, key) {
+        if (key === 'window' || key === 'self') return windowProxy
+        if (key === 'globalThis') return globalThisProxy
+        if (key === 'document') return getDocument(target.document)
         if (key === 'fetch') return getFetch(target)
         if (key === 'localStorage') return getStorage(target)
         if (key === 'sessionStorage') return getSessionStorage(target)
@@ -155,9 +159,19 @@ export function createSandboxRuntime({
       },
     })
     : rawDocument
+  if (policy.globalThis === 'proxy' && rawGlobalThis) {
+    globalThisProxy = new Proxy(rawGlobalThis, {
+      get(target, key) {
+        if (key === 'window' || key === 'self') return windowProxy
+        if (key === 'document') return documentProxy
+        return Reflect.get(target, key, target)
+      },
+      set(target, key, value) { return Reflect.set(target, key, value, target) },
+    })
+  }
   function getWindow(raw = rawWindow) { return raw === rawWindow ? windowProxy : raw }
   function getDocument(raw = rawDocument) { return raw === rawDocument ? documentProxy : raw }
-  function getGlobalThis(raw = rawGlobalThis) { return policy.globalThis === 'proxy' ? { ...raw, window: windowProxy, document: documentProxy } : raw }
+  function getGlobalThis(raw = rawGlobalThis) { return raw === rawGlobalThis ? globalThisProxy : raw }
   function getFetch(raw = rawWindow) {
     const rawFetch = raw?.fetch
     const fallback = (input, init) => typeof rawFetch === 'function' ? rawFetch.call(raw, input, init) : rawFetch
