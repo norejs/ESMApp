@@ -5,6 +5,12 @@ change the default ESMApp runtime. The package rewrites selected unresolved
 browser globals in first-party browser modules and resolves them through a
 runtime object.
 
+Install the experimental package explicitly:
+
+```sh
+npm install --save-dev @norejs/esmapp-sandbox@experimental
+```
+
 ```ts
 import { esmappSandboxPlugin } from '@norejs/esmapp-sandbox'
 

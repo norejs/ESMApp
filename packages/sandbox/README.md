@@ -2,6 +2,10 @@
 
 Experimental, opt-in build-time global virtualization for trusted ESMApp applications.
 
+```sh
+npm install --save-dev @norejs/esmapp-sandbox@experimental
+```
+
 This package rewrites selected unresolved browser globals in first-party browser
 modules and resolves them through `getWindow(rawWindow)`, `getDocument(rawDocument)`
 and related runtime functions. The default runtime forwards to the real browser
