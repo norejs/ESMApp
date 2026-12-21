@@ -6,7 +6,7 @@ Embed a trusted first-party application as a server-rendered workspace. The appl
 
 ![ESMApp architecture](docs/architecture.en.svg)
 
-[Quickstart](docs/ssr-extension-quickstart.md) · [Published protocol](docs/ssr-extension-spec.md) · [ESMApp Integration Spec](docs/esmapp-integration-spec.md) · [Workspace Integration Spec](docs/workspace-integration-spec.md) · [Next optimization requirements](docs/next-optimization-requirements.zh-CN.md) · [Illustrated architecture](docs/architecture.en.html) · [Changelog](CHANGELOG.md)
+[Quickstart](docs/ssr-extension-quickstart.md) · [Published protocol](docs/ssr-extension-spec.md) · [ESMApp Integration Spec](docs/esmapp-integration-spec.md) · [Workspace Integration Spec](docs/workspace-integration-spec.md) · [Next optimization requirements](docs/next-optimization-requirements.zh-CN.md) · [Optimization spec](docs/next-optimization-spec.md) · [Illustrated architecture](docs/architecture.en.html) · [Changelog](CHANGELOG.md)
 
 ## Create an application from npm
 
