@@ -11,6 +11,7 @@ ESMApp 是面向可信第一方应用的轻量全栈嵌入框架。子应用通�
 - [图解架构与接入](docs/architecture.html)（下载后可离线打开）
 - [快速开始](docs/ssr-extension-quickstart.zh-CN.md)
 - [v1 技术规范](docs/ssr-extension-spec.zh-CN.md)
+- [下一阶段优化需求](docs/next-optimization-requirements.zh-CN.md)
 - [路由引擎对比](experiments/router-comparison/README.md)
 - [发布记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
 
