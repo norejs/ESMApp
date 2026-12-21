@@ -98,9 +98,17 @@ const sourceExtensions = new Set(['.js', '.jsx', '.ts', '.tsx', '.css', '.html']
 
 function unsafeResourceReference(text) {
   return /(?:src|href)\s*=\s*["']\//i.test(text)
+    || /(?:src|href)\s*=\s*["'](?![a-z][a-z0-9+.-]*:|\/\/|#|\/|data:)[^"']+\.(?:css|js|mjs|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|wasm)(?:[?#"']|$)/i.test(text)
     || /(?:src|href)\s*[:=]\s*["']\/[^"']+\.(?:css|js|mjs|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|wasm)(?:[?#"']|$)/i.test(text)
     || /url\(\s*["']?\//.test(text)
+    || /url\(\s*["']?(?![a-z][a-z0-9+.-]*:|\/\/|data:)[^)'"\s]+\.(?:css|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|wasm)(?:[?#)'"\s]|$)/i.test(text)
     || /\b(?:fetch|new\s+URL|WebSocket|EventSource)\(\s*["']\//.test(text)
+}
+
+function unsafeBrowserResourceReference(text) {
+  return /(?:src|href)\s*=\s*["']\//i.test(text)
+    || /(?:src|href)\s*[:=]\s*["']\/[^"']+\.(?:css|js|mjs|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|wasm)(?:[?#"']|$)/i.test(text)
+    || /url\(\s*["']?\//.test(text)
 }
 
 async function checkSourceReferences(root) {
@@ -122,7 +130,7 @@ async function checkBrowserReferences(output, assets) {
   for (const asset of assets) {
     if (!/\.(?:css|mjs|js)$/.test(asset)) continue
     const text = await readFile(resolve(output, 'browser', asset), 'utf8')
-    if (unsafeResourceReference(text)) throw new TypeError('Root-relative resource reference in browser/' + asset)
+    if (unsafeBrowserResourceReference(text)) throw new TypeError('Root-relative resource reference in browser/' + asset)
   }
 }
 

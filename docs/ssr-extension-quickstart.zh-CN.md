@@ -7,7 +7,7 @@
 ## 1. 用 npm 创建应用
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.7 -- esmapp init workspace
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.8 -- esmapp init workspace
 cd workspace
 npm install
 npm run dev
@@ -57,7 +57,7 @@ npm start -- --port 4173
 在宿主项目安装运行时。
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.7
+npm install @norejs/esmapp@0.1.0-beta.8
 ```
 
 React 宿主使用高层 facade 消费 plan。

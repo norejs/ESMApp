@@ -29,10 +29,9 @@ manifest assets available and that CSP allows the module and stylesheet.
 ## A relative image or API request points at the host
 
 Use an imported asset or `context.asset()` for files. Use
-`context.request()` or `context.requestJSON()` for application APIs. `esmapp
-check` rejects common root-relative asset, fetch and URL expressions before a
-deployment artifact is accepted. Runtime-created URL strings still require
-review by the application author.
+`context.request()` or `context.requestJSON()` for application APIs. `esmapp check` rejects common root-relative and unbundled relative asset, fetch
+and URL expressions before a deployment artifact is accepted. Runtime-created
+URL strings still require review by the application author.
 
 ## Cross-origin applications
 

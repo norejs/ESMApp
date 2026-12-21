@@ -7,7 +7,7 @@ URL, credentials and shell navigation outside business routes.
 ## Create and run
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.7 -- esmapp init catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.8 -- esmapp init catalog
 cd catalog
 npm install
 npm run dev

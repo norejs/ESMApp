@@ -51,3 +51,14 @@ test('build rejects root-relative runtime resource requests before bundling', as
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('build rejects unbundled relative media references before bundling', async () => {
+  const root = await mkdtemp(resolve(process.cwd(), '.esmapp-build-test-'))
+  try {
+    await initApp(resolve(root, 'unsafe'))
+    await appendFile(resolve(root, 'unsafe/src/routes.jsx'), `\nexport const unsafeLogo = <img src="logo.svg" />\n`)
+    await assert.rejects(buildApp(resolve(root, 'unsafe')), /Root-relative resource reference/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
