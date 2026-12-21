@@ -32,3 +32,8 @@ This is capability virtualization. It is not a security sandbox. Untransformed
 third-party modules, dynamic `eval` or `Function` calls, DOM brand checks and
 module-level singleton state still require explicit validation. Use Minister
 Frame for untrusted or cross-origin applications.
+
+The current experimental installer uses one runtime slot on the target global.
+It is intended for one active sandboxed application instance. A per-instance
+module factory is required before concurrent instances can safely share one
+page.

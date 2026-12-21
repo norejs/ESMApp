@@ -50,3 +50,7 @@ or a complete JavaScript sandbox. Dynamic `eval` and `Function` calls,
 untransformed modules, DOM brand checks and module-level singleton state remain
 outside this experiment. Minister Frame remains the isolation solution for
 untrusted or cross-origin applications.
+
+The current installer keeps one runtime slot on the target global. It is
+intended for one active sandboxed instance. Concurrent instances require a
+generated per-instance module factory and are not part of this experiment.
