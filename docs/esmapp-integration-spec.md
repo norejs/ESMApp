@@ -152,6 +152,11 @@ Portal mode is limited to trusted same-origin first-party applications. Cross-or
 
 The current beta exposes `WorkspaceProvider`, `WorkspaceOutlet`, `FragmentMount`, and `prepareFragment` as the lower-level foundation. `esmapp-react` adds the high-level `ESMAppProvider`, `ESMApp`, and `ESMAppOverlayHost` facade. A framework-specific server adapter composes the current request with `prepareESMApp` before rendering the facade.
 
+The optional `@norejs/esmapp-sandbox` package is disabled by default. A child
+or host must explicitly add its build plugin to `clientPlugins` to enable
+build-time global virtualization. The default starter and ESMApp runtime do
+not install or activate this package.
+
 ## Invariants
 
 - The child receives a logical location and never needs to know the host prefix.

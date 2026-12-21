@@ -5,6 +5,8 @@
 - Add the experimental `@norejs/esmapp-sandbox` package with selective
   first-party global rewriting and runtime capability resolvers. It is not a
   security sandbox and is not part of the default ESMApp path.
+- Keep Sandbox disabled in generated applications. It must be explicitly added
+  to `clientPlugins` after compatibility validation.
 - Add `createESMAppActivation` for custom React entries, centralizing `hydrate`/
   `replace` root setup and idempotent disposal.
 - Validate an optional browser-entry `renderMode` declaration against the

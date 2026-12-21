@@ -16,6 +16,24 @@ export default {
 }
 ```
 
+For an ESMApp child build, the same plugin is explicitly added to
+`clientPlugins`:
+
+```ts
+import { defineESMApp } from '@norejs/esmapp-build'
+import { esmappSandboxPlugin } from '@norejs/esmapp-sandbox'
+
+export default defineESMApp({
+  appId: 'catalog',
+  serverEntry: './src/entry.server.jsx',
+  clientEntry: './src/entry.client.jsx',
+  clientPlugins: [esmappSandboxPlugin({ include: ['/src/'] })],
+})
+```
+
+Leaving `clientPlugins` unchanged keeps the default ESMApp build completely
+unsandboxed.
+
 The generated source uses calls such as:
 
 ```ts

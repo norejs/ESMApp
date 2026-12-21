@@ -168,7 +168,7 @@ export async function buildApp(directory = process.cwd()) {
       },
     }
     const browser = await build({
-      ...common, plugins: [browserBoundary, config.clientPlugins ?? []],
+      ...common, plugins: [browserBoundary, ...(config.clientPlugins ?? [])],
       define: { 'import.meta.env.ESMAPP_RENDER_MODE': JSON.stringify(config.renderMode ?? 'hydrate') },
       build: {
         outDir: resolve(stage, 'browser'), assetsInlineLimit: 0,
@@ -183,7 +183,7 @@ export async function buildApp(directory = process.cwd()) {
     const clientEntry = assets.find(file => /^entry-.+\.mjs$/.test(file))
     const styles = assets.filter(file => file.endsWith('.css'))
     await build({
-      ...common, plugins: config.serverPlugins ?? [],
+      ...common, plugins: [...(config.serverPlugins ?? [])],
       build: {
         outDir: resolve(stage, 'server'), ssr: serverEntry, assetsInlineLimit: 0,
         rollupOptions: { output: { ...fileNames, entryFileNames: 'render.mjs' } },
