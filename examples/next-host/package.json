@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
   "dependencies": {
-    "@norejs/esmapp": "0.1.0-beta.9",
-    "@norejs/esmapp-contract": "0.1.0-beta.9",
+    "@norejs/esmapp": "0.1.0-beta.10",
+    "@norejs/esmapp-contract": "0.1.0-beta.10",
     "next": "16.3.8",
     "react": "19.3.1",
     "react-dom": "19.3.1"

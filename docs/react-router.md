@@ -1,4 +1,4 @@
-# React Router integration · beta.9
+# React Router integration · beta.10
 
 [简体中文](react-router.zh-CN.md) · [Quickstart](ssr-extension-quickstart.md)
 
@@ -15,7 +15,7 @@ Use one router per child root. The host owns browser history. A route such as
 
 ## Host
 
-Install `npm install @norejs/esmapp@0.1.0-beta.9` in the host. React Router is an
+Install `npm install @norejs/esmapp@0.1.0-beta.10` in the host. React Router is an
 optional peer used by child entries. Keep the existing authorization and API
 transport. In Next.js, preserve the requested pathname and raw query in the
 proxy, including repeated keys. Overwrite any incoming address header.
@@ -61,8 +61,8 @@ events. If needed, supply the API transport once on the provider.
 ## Existing JSX routes
 
 Install the child dependencies with
-`npm install @norejs/esmapp@0.1.0-beta.9 react-router@7.18.8` in a React 19 project.
-Align any direct contract/build dependencies to beta.9. Use one copy of React
+`npm install @norejs/esmapp@0.1.0-beta.10 react-router@7.18.8` in a React 19 project.
+Align any direct contract/build dependencies to beta.10. Use one copy of React
 Router across the child and its adapter.
 
 ```jsx

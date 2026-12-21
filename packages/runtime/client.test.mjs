@@ -82,3 +82,61 @@ test('activation rejects an entry whose declared render mode differs from the ma
   const handle = mountFragment({ plan, root, navigation })
   await assert.rejects(handle.ready, error => error.code === 'ESMAPP_RENDER_MODE_MISMATCH')
 })
+
+test('removal before React cleanup cancels pending activation without a false failure', async () => {
+  const source = `export function activate({ root, signal }) {
+    root.signal = signal
+    root.started()
+    return { ready: root.pending, dispose() { root.disposals++ } }
+  }`
+  const plan = {
+    fragment: { target: { instanceId: 'orders' } },
+    browser: { entry: 'data:text/javascript,' + encodeURIComponent(source), styles: [] },
+  }
+  for (const when of ['module', 'resolve', 'reject']) {
+    const started = Promise.withResolvers()
+    const pending = Promise.withResolvers()
+    const root = {
+      dataset: { esmappInstance: 'orders' }, isConnected: true, disposals: 0,
+      started: started.resolve, pending: pending.promise,
+    }
+    const phases = []
+    const diagnostics = []
+    const handle = mountFragment({
+      root, plan, navigation: {},
+      onStatus: status => phases.push(status.phase),
+      onDiagnostic: event => diagnostics.push(event),
+    })
+    if (when !== 'module') await started.promise
+    root.isConnected = false
+    if (when === 'reject') pending.reject(new Error('late rejection'))
+    else pending.resolve()
+    await assert.rejects(handle.ready, { name: 'AbortError' })
+    handle.dispose()
+    assert.deepEqual(phases, ['loading', 'disposed'])
+    assert.deepEqual(diagnostics, [])
+    assert.equal(root.disposals, when === 'module' ? 0 : 1)
+    if (root.signal) assert.equal(root.signal.aborted, true)
+  }
+})
+
+test('a rejected activation in a connected workspace still reports the original failure', async () => {
+  const source = `export function activate() {
+    return { ready: Promise.reject(new Error('active failure')), dispose() {} }
+  }`
+  const phases = []
+  const diagnostics = []
+  const handle = mountFragment({
+    root: { dataset: { esmappInstance: 'orders' }, isConnected: true },
+    navigation: {},
+    plan: {
+      fragment: { target: { instanceId: 'orders' } },
+      browser: { entry: 'data:text/javascript,' + encodeURIComponent(source), styles: [] },
+    },
+    onStatus: status => phases.push(status.phase),
+    onDiagnostic: event => diagnostics.push(event.code),
+  })
+  await assert.rejects(handle.ready, /active failure/)
+  assert.deepEqual(phases, ['loading', 'failed'])
+  assert.deepEqual(diagnostics, ['ESMAPP_ACTIVATION_FAILED'])
+})

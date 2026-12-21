@@ -13,7 +13,7 @@ Embed a trusted first-party application as a server-rendered workspace. The appl
 Use Node.js 22.12 or later. The generated starter uses React Router 7 Data Mode.
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.9 -- esmapp init workspace
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.10 -- esmapp init workspace
 cd workspace
 npm install
 npm run dev
@@ -24,7 +24,7 @@ Open the generated workspace at [http://127.0.0.1:4173/](http://127.0.0.1:4173/)
 ## Add ESMApp to a host
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.9
+npm install @norejs/esmapp@0.1.0-beta.10
 ```
 
 The React host consumes the prepared plan with `ESMApp` and `ESMAppProvider`. Next.js hosts can use `prepareNextESMApp` from `@norejs/esmapp/next` and `NextESMApp` from `@norejs/esmapp/next-react`. Other hosts provide the same location snapshot through `createHostNavigationPort` from `@norejs/esmapp/host-navigation`. Custom hosts can use the lower-level `prepareFragment`, `FragmentMount`, or `mountFragment` APIs. The application receives scoped request, navigation and asset helpers through `activate(context)`.

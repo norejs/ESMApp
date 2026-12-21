@@ -193,9 +193,10 @@ export function mountFragment({
   }
   mounted.set(root, handle)
   onStatus?.({ phase: 'loading' })
+  const detached = () => !root.isConnected || mounted.get(root) !== handle
   const current = () => {
     signal.throwIfAborted()
-    if (!root.isConnected || mounted.get(root) !== handle) throw new Error('ESMApp workspace was removed')
+    if (detached()) throw new DOMException('ESMApp workspace was removed', 'AbortError')
   }
   handle.ready = (async () => {
     try {
@@ -238,12 +239,13 @@ export function mountFragment({
         try {
           response = await request(path, options)
         } catch (error) {
-          if (signal.aborted || options.signal?.aborted) throw error
+          if (signal.aborted || detached() || options.signal?.aborted) throw error
           throw reportRequestError(new ESMAppRequestError('ESMAPP_REQUEST_FAILED', 'ESMApp request failed', {
             url, appId: fragment.target.appId, appVersion: fragment.appVersion,
             requestId: fragment.target.requestId,
           }))
         }
+        current()
         if (!response.ok) {
           throw reportRequestError(new ESMAppRequestError('ESMAPP_REQUEST_FAILED', `ESMApp request failed with HTTP ${response.status}`, {
             url: response.url || url, status: response.status, appId: fragment.target.appId,
@@ -253,6 +255,7 @@ export function mountFragment({
         try {
           return await response.json()
         } catch (error) {
+          if (signal.aborted || detached() || options.signal?.aborted) throw error
           throw reportRequestError(new ESMAppRequestError('ESMAPP_RESPONSE_INVALID', 'ESMApp response is not valid JSON', {
             url: response.url || url, status: response.status, appId: fragment.target.appId,
             appVersion: fragment.appVersion, requestId: fragment.target.requestId,
@@ -276,7 +279,7 @@ export function mountFragment({
         requestJSON,
         renderMode: fragment.renderMode ?? 'hydrate',
         reportError(error, options = {}) {
-          if (signal.aborted) return
+          if (signal.aborted || detached()) return
           const stage = options.stage ?? 'activation'
           onDiagnostic?.({ stage, code: error?.code ?? 'ESMAPP_APPLICATION_ERROR', recoverable: options.recoverable ?? false,
             retry: options.retry ?? 'same-plan', cause: error })
@@ -291,7 +294,10 @@ export function mountFragment({
         onStatus?.({ phase: 'ready' })
       }
     } catch (error) {
-      if (signal.aborted) throw error
+      // A host commit may detach the DOM before React runs passive cleanup.
+      // A late load or activation completion belongs to the retired instance.
+      if (!signal.aborted && detached()) handle.dispose()
+      if (signal.aborted) throw signal.reason
       if (!failed) {
         failed = true
         const stage = error?.esmappStage ?? failureStage

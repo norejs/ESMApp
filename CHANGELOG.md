@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.10
+
+- Treat late activation after host removal as cancellation. Dispose the retired workspace once and preserve error reporting for active workspaces.
+- Upgrade both host and child from beta.9 to pick up the lifecycle fix in the host and the matching CLI template.
+
 ## 0.1.0-beta.9
 
 - Add React Router 7 adapters for JSX routes and Data Mode with SSR loader data.

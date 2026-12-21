@@ -1,4 +1,4 @@
-# React Router 接入与订单返回问题迁移指南 · beta.9
+# React Router 接入与订单返回问题迁移指南 · beta.10
 
 [English](react-router.md) · [快速开始](ssr-extension-quickstart.zh-CN.md)
 
@@ -15,7 +15,7 @@
 
 ## Next.js App Router 宿主
 
-安装 `npm install @norejs/esmapp@0.1.0-beta.9`。宿主无需为子应用安装 React Router。
+安装 `npm install @norejs/esmapp@0.1.0-beta.10`。宿主无需为子应用安装 React Router。
 保留入口授权、会话、菜单和 API 代理。
 
 1. 在 Next.js 的 proxy 里覆盖地址请求头，保留真实 pathname、原始编码、重复参数和顺序。工具函数移除 Next.js 保留参数 `_rsc`。
@@ -53,8 +53,8 @@ export function Workspace({ plan, locale, theme }) {
 
 ## 已有 JSX 路由的子应用
 
-React 19 项目安装 `npm install @norejs/esmapp@0.1.0-beta.9 react-router@7.18.8`。
-直接依赖的 contract 和 build 包也对齐 beta.9。子应用和适配器应共用同一份 React Router。
+React 19 项目安装 `npm install @norejs/esmapp@0.1.0-beta.10 react-router@7.18.8`。
+直接依赖的 contract 和 build 包也对齐 beta.10。子应用和适配器应共用同一份 React Router。
 
 已有启动壳保留 `renderMode: 'replace'`。浏览器入口同步返回激活句柄。框架负责
 创建根、注入 Provider、订阅地址、首次 React 提交后报告就绪和卸载清理。

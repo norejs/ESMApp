@@ -15,6 +15,13 @@
 
 See [the migration guide and browser acceptance cases](react-router.md).
 
+## A removed workspace reports an activation error
+
+In beta.9 a menu transition could detach the host element just before the child
+reported readiness. Upgrade the host runtime to beta.10 or newer. A detached
+instance now emits `disposed` and rejects pending readiness with `AbortError`.
+An activation failure on a connected instance still needs investigation.
+
 ## `ESMAPP_ACTIVATION_INVALID`
 
 The browser entry returned a promise or omitted `ready` or `dispose`. Return

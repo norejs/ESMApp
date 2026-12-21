@@ -3,7 +3,7 @@
 This package provides the `esmapp` CLI and a general React Router 7 Data Mode starter template. It builds the server handler, browser ESM, resources and application manifest as one deployable application. A catalog template is available for repository acceptance tests.
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.9 -- esmapp init workspace
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.10 -- esmapp init workspace
 cd workspace
 npm install
 npm run build
