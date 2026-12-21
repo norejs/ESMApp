@@ -19,4 +19,8 @@ npm exec --package=@norejs/esmapp-build@beta -- esmapp init catalog-demo --templ
 
 Run `npm run dev` for a local build and preview. Deploy `dist/app` with the project's runtime dependencies, then run `node dist/app/server/start.mjs`. The CLI is a development dependency of the generated application.
 
+Sandbox virtualization is opt-in. Install `@norejs/esmapp-sandbox` separately
+and add `esmappSandboxPlugin()` to `clientPlugins` when the application has
+completed its compatibility checks. Generated applications leave it disabled.
+
 [npm quickstart](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-quickstart.md) · [Application contract](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-spec.md)
