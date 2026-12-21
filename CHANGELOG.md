@@ -1,10 +1,13 @@
 # Changelog
 
-## 0.1.0-beta.5
+## 0.1.0-beta.6
 
 - Validate that `activate()` synchronously returns a `ready` promise and an idempotent `dispose` function.
 - Add a general starter template for `esmapp init` and keep the catalog fixture behind `--template catalog`.
 - Extend the CLI with `--template`, `--app-id`, `--package-manager` and `--force` options.
+- Add `renderMode` to the manifest and activation context, with starter support for `hydrate` and `replace`.
+- Add `requestJSON`, structured request diagnostics and React navigation, host-data and overlay helpers.
+- Reject root-relative asset references during source and browser build checks.
 
 ## 0.1.0-beta.4
 

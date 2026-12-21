@@ -20,7 +20,10 @@ export interface ManifestV1 {
   clientEntry: string
   styles: string[]
   assets: string[]
+  renderMode?: RenderMode
 }
+
+export type RenderMode = 'hydrate' | 'replace'
 
 export interface Target {
   appId: string
@@ -50,6 +53,7 @@ export interface FragmentV1 {
   snapshot: JSONValue
   hostContext?: JSONValue
   browser: BrowserResources
+  renderMode?: RenderMode
 }
 
 export interface RenderInput {
@@ -86,6 +90,8 @@ export interface ActivationContext {
   href(to: ChildAddress): string
   asset(path: string): string
   request(path: string, options?: RequestInit): Promise<Response>
+  requestJSON<T = JSONValue>(path: string, options?: RequestInit): Promise<T>
+  renderMode: RenderMode
   reportError(error: unknown, options?: { stage?: 'hydration' | 'activation'; recoverable?: boolean; retry?: 'same-plan' | 'refetch' | 'reload' | 'none' }): void
 }
 

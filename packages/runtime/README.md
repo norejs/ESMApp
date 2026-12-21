@@ -31,7 +31,7 @@ export function CatalogWorkspace({ plan }) {
 }
 ```
 
-The child entry wraps its router once.
+The child entry wraps its router once. Generated and custom React entries can read the navigation bridge with `useAppNavigation` or `useESMAppNavigation`.
 
 ```tsx
 import { WorkspaceAppProvider, WorkspacePortal, useAppHostContext } from '@norejs/esmapp/react'

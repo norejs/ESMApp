@@ -1,6 +1,6 @@
 {
   "name": "@norejs/esmapp-build",
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "description": "Build and run full-stack ESMApp applications with Vite.",
   "type": "module",
   "license": "MIT",
@@ -14,8 +14,8 @@
   "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
   "files": ["*.js", "*.d.ts", "template", "template-catalog"],
   "dependencies": {
-    "@norejs/esmapp": "0.1.0-beta.5",
-    "@norejs/esmapp-contract": "0.1.0-beta.5",
+    "@norejs/esmapp": "0.1.0-beta.6",
+    "@norejs/esmapp-contract": "0.1.0-beta.6",
     "vite": "7.3.8"
   }
 }

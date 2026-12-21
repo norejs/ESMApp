@@ -4,7 +4,7 @@ Status: proposed
 
 This specification defines the next public contract for ESMApp. It narrows the default integration path, makes lifecycle errors observable, and gives the CLI enough information to generate and validate a complete React application.
 
-The current `0.1.0-beta.5` APIs remain compatible during the transition. New behavior described here becomes the default for the next prerelease after implementation and verification.
+The current `0.1.0-beta.6` APIs remain compatible during the transition. New behavior described here becomes the default for the next prerelease after implementation and verification.
 
 ## 1. Design goals
 

@@ -111,7 +111,8 @@ export function validateFragment(fragment, expected, base) {
     || !Array.isArray(fragment.browser?.styles)
     || !fragment.browser.assetBase?.endsWith?.('/') || !fragment.browser.apiBase?.endsWith?.('/')
     || fragment.browser.styles.some(path => typeof path !== 'string' || path.endsWith('/'))
-    || typeof fragment.browser.entry !== 'string' || fragment.browser.entry.endsWith('/')) {
+    || typeof fragment.browser.entry !== 'string' || fragment.browser.entry.endsWith('/')
+    || (fragment.renderMode !== undefined && !['hydrate', 'replace'].includes(fragment.renderMode))) {
     throw new TypeError('Invalid fragment response')
   }
   const asset = path => resolveAppPath(base, assetPrefix, path)

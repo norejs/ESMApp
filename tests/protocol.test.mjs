@@ -92,6 +92,8 @@ test('host rejects stale or out-of-scope fragments before exposing a mount plan'
   for (const entry of ['../entry.mjs', '_esmapp/assets/', '_esmapp/assets/%2e%2e/entry.mjs', 'https://other.example.test/entry.mjs']) {
     assert.throws(() => validateFragment({ ...fragment, browser: { ...fragment.browser, entry } }, target, appBase))
   }
+  assert.equal(validateFragment({ ...fragment, renderMode: 'replace' }, target, appBase).fragment.renderMode, 'replace')
+  assert.throws(() => validateFragment({ ...fragment, renderMode: 'stream' }, target, appBase))
 })
 
 test('entry authorization and timeouts cover the entire server request', async () => {

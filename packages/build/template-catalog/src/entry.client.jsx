@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { hydrateRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { bootFragment } from '@norejs/esmapp/client'
 import { WorkspaceAppProvider } from '@norejs/esmapp/react'
@@ -45,7 +45,9 @@ export function activate(context) {
     }, [])
     return <WorkspaceAppProvider context={context}><RouterProvider router={router}/></WorkspaceAppProvider>
   }
-  const root = hydrateRoot(context.root, <Root/>, {
+  if (context.renderMode === 'replace') context.root.replaceChildren()
+  const render = context.renderMode === 'replace' ? createRoot : hydrateRoot
+  const root = render(context.root, <Root/>, {
     identifierPrefix: context.identifierPrefix,
     onRecoverableError(error) {
       hydrationError = error

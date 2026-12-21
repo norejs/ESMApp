@@ -4,7 +4,7 @@
 
 ESMApp 面向可信第一方子应用。子应用发布一个全栈应用，由同一个 Fetch handler 提供 SSR 片段、浏览器资源和业务 API。宿主保留页面外壳、入口授权和浏览器历史，在工作区内渲染片段并激活交互。React Router 7 Data Mode 是参考子应用模板，Node HTTP 和 Next.js App Router 是参考宿主。
 
-本规范对应仓库中的 `0.1.0-beta.5` 实现。Minister Frame 是独立方案，使用独立仓库与包。ESMApp 的浏览器代码在宿主页权限下执行，服务端代码仅在部署其 handler 的进程运行。
+本规范对应仓库中的 `0.1.0-beta.6` 实现。Minister Frame 是独立方案，使用独立仓库与包。ESMApp 的浏览器代码在宿主页权限下执行，服务端代码仅在部署其 handler 的进程运行。
 
 ## 1. 责任与分层
 

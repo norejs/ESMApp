@@ -26,11 +26,12 @@ function projectFile(root, value) {
   return file
 }
 
-export async function initApp(destination, { template = 'starter', appId, force = false } = {}) {
+export async function initApp(destination, { template = 'starter', appId, renderMode = 'hydrate', force = false } = {}) {
   const root = resolve(destination)
   const name = root.split(sep).at(-1)
   if (!validId(name)) throw new TypeError('Use an application directory name with letters, digits, - or _')
   if (!templates.has(template)) throw new TypeError('Unknown ESMApp template: ' + template)
+  if (!['hydrate', 'replace'].includes(renderMode)) throw new TypeError('Unknown ESMApp render mode: ' + renderMode)
   const applicationId = appId ?? name
   if (!validId(applicationId)) throw new TypeError('Use an appId with letters, digits, - or _')
   try {
@@ -42,7 +43,7 @@ export async function initApp(destination, { template = 'starter', appId, force 
   }
   await cp(templates.get(template), root, { recursive: true })
   const config = resolve(root, 'esmapp.config.ts')
-  await writeFile(config, (await readFile(config, 'utf8')).replace('APP_ID', applicationId))
+  await writeFile(config, (await readFile(config, 'utf8')).replace('APP_ID', applicationId).replace("renderMode: 'hydrate'", `renderMode: '${renderMode}'`))
   const packageFile = resolve(root, 'package.json')
   const pkg = await readJSON(packageFile)
   pkg.name = name.toLowerCase()
@@ -93,14 +94,48 @@ function outputFiles(result) {
   return outputs.flatMap(part => part.output.map(item => item.fileName))
 }
 
+const sourceExtensions = new Set(['.js', '.jsx', '.ts', '.tsx', '.css', '.html'])
+const assetExtension = /\.(?:css|js|mjs|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|wasm)(?:[?#'"`]|$)/i
+
+function unsafeResourceReference(text) {
+  return /(?:src|href)\s*=\s*["']\//i.test(text)
+    || /(?:src|href)\s*[:=]\s*["']\/[^"']+\.(?:css|js|mjs|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|wasm)(?:[?#"']|$)/i.test(text)
+    || /url\(\s*["']?\//.test(text)
+}
+
+async function checkSourceReferences(root) {
+  const files = await readdir(root, { recursive: true })
+  for (const relative of files) {
+    const path = String(relative)
+    if (path.split(sep).some(part => ['node_modules', 'dist', '.git'].includes(part))) continue
+    const extension = path.slice(path.lastIndexOf('.')).toLowerCase()
+    if (!sourceExtensions.has(extension)) continue
+    const file = resolve(root, path)
+    const text = await readFile(file, 'utf8')
+    if (unsafeResourceReference(text) && (extension === '.css' || extension === '.html' || /\.(?:jsx?|tsx?)$/.test(extension) && assetExtension.test(text))) {
+      throw new TypeError('Root-relative resource reference in ' + path + '. Use a build import or context.asset().')
+    }
+  }
+}
+
+async function checkBrowserReferences(output, assets) {
+  for (const asset of assets) {
+    if (!/\.(?:css|mjs|js)$/.test(asset)) continue
+    const text = await readFile(resolve(output, 'browser', asset), 'utf8')
+    if (unsafeResourceReference(text)) throw new TypeError('Root-relative resource reference in browser/' + asset)
+  }
+}
+
 export async function buildApp(directory = process.cwd()) {
   const root = resolve(directory)
   const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, resolve(root, 'esmapp.config.ts'), root)
   const config = loaded?.config
-  if (!validId(config?.appId) || typeof config.serverEntry !== 'string' || typeof config.clientEntry !== 'string') {
+  if (!validId(config?.appId) || typeof config.serverEntry !== 'string' || typeof config.clientEntry !== 'string'
+    || (config.renderMode !== undefined && !['hydrate', 'replace'].includes(config.renderMode))) {
     throw new TypeError('Expected appId, serverEntry and clientEntry in esmapp.config.ts')
   }
   const pkg = await readJSON(resolve(root, 'package.json'))
+  await checkSourceReferences(root)
   const appVersion = config.appVersion ?? pkg.version
   const output = outputAt(root)
   await mkdir(dirname(output), { recursive: true })
@@ -145,7 +180,7 @@ export async function buildApp(directory = process.cwd()) {
         rollupOptions: { output: { ...fileNames, entryFileNames: 'render.mjs' } },
       },
     })
-    const manifest = { protocolMajor, appId: config.appId, appVersion, serverEntry: 'server/index.mjs', clientEntry, styles, assets }
+    const manifest = { protocolMajor, appId: config.appId, appVersion, renderMode: config.renderMode ?? 'hydrate', serverEntry: 'server/index.mjs', clientEntry, styles, assets }
     await writeFile(resolve(stage, 'server/index.mjs'), generated)
     await writeFile(resolve(stage, 'server/start.mjs'), [
       "import { startApp } from '@norejs/esmapp/node'",
@@ -154,6 +189,7 @@ export async function buildApp(directory = process.cwd()) {
     ].join('\n'))
     await writeFile(resolve(stage, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
     await verifyOutput(stage)
+    await checkBrowserReferences(stage, assets)
     const previous = stage + '-previous'
     let hasPrevious = false
     try {
@@ -176,7 +212,12 @@ export async function buildApp(directory = process.cwd()) {
 }
 
 export function checkApp(directory = process.cwd()) {
-  return verifyOutput(outputAt(directory))
+  return checkSourceReferences(resolve(directory)).then(async () => {
+    const output = outputAt(directory)
+    const manifest = await verifyOutput(output)
+    await checkBrowserReferences(output, manifest.assets)
+    return manifest
+  })
 }
 
 export async function loadApp(directory = process.cwd()) {

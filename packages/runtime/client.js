@@ -121,6 +121,19 @@ export function validateActivationHandle(value) {
   return value
 }
 
+export class ESMAppRequestError extends Error {
+  constructor(code, message, { url, status, appId, appVersion, requestId }) {
+    super(message)
+    this.name = 'ESMAppRequestError'
+    this.code = code
+    this.url = url
+    this.status = status
+    this.appId = appId
+    this.appVersion = appVersion
+    this.requestId = requestId
+  }
+}
+
 export function mountFragment({
   plan, root, overlayRoot, navigation, transport = fetch, hostContext, onStatus, onDiagnostic,
   onError = console.error, timeoutMs = 10_000,
@@ -179,6 +192,46 @@ export function mountFragment({
       current()
       if (typeof module.activate !== 'function') throw new TypeError('ESMApp entry does not export activate')
       failureStage = 'activation'
+      const request = (path, options = {}) => {
+        current()
+        const url = resourceURL(browser.apiBase, path, true)
+        return transport(url, {
+          ...options, redirect: 'error',
+          signal: options.signal ? AbortSignal.any([signal, options.signal]) : signal,
+        })
+      }
+      const requestJSON = async (path, options = {}) => {
+        const url = resourceURL(browser.apiBase, path, true)
+        const reportRequestError = error => {
+          onDiagnostic?.({ stage: 'request', code: error.code, recoverable: error.code === 'ESMAPP_REQUEST_FAILED',
+            retry: 'same-plan', url: error.url, status: error.status, cause: error })
+          return error
+        }
+        let response
+        try {
+          response = await request(path, options)
+        } catch (error) {
+          if (signal.aborted || options.signal?.aborted) throw error
+          throw reportRequestError(new ESMAppRequestError('ESMAPP_REQUEST_FAILED', 'ESMApp request failed', {
+            url, appId: fragment.target.appId, appVersion: fragment.appVersion,
+            requestId: fragment.target.requestId,
+          }))
+        }
+        if (!response.ok) {
+          throw reportRequestError(new ESMAppRequestError('ESMAPP_REQUEST_FAILED', `ESMApp request failed with HTTP ${response.status}`, {
+            url: response.url || url, status: response.status, appId: fragment.target.appId,
+            appVersion: fragment.appVersion, requestId: fragment.target.requestId,
+          }))
+        }
+        try {
+          return await response.json()
+        } catch (error) {
+          throw reportRequestError(new ESMAppRequestError('ESMAPP_RESPONSE_INVALID', 'ESMApp response is not valid JSON', {
+            url: response.url || url, status: response.status, appId: fragment.target.appId,
+            appVersion: fragment.appVersion, requestId: fragment.target.requestId,
+          }))
+        }
+      }
       activation = validateActivationHandle(module.activate({
         root, overlayRoot, target: fragment.target, snapshot: fragment.snapshot,
         hostContext: contextStore?.getSnapshot?.() ?? null,
@@ -188,14 +241,9 @@ export function mountFragment({
         navigate(address, options = {}) { current(); navigation.commit(address, { replace: options.replace ?? false }) },
         href: address => navigation.href(address),
         asset: path => resourceURL(browser.assetBase, path, false),
-        request(path, options = {}) {
-          current()
-          const url = resourceURL(browser.apiBase, path, true)
-          return transport(url, {
-            ...options, redirect: 'error',
-            signal: options.signal ? AbortSignal.any([signal, options.signal]) : signal,
-          })
-        },
+        request,
+        requestJSON,
+        renderMode: fragment.renderMode ?? 'hydrate',
         reportError(error, options = {}) {
           if (signal.aborted) return
           const stage = options.stage ?? 'activation'

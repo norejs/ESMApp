@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { hydrateRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { WorkspaceAppProvider } from '@norejs/esmapp/react'
 import { routes } from './routes.jsx'
@@ -10,11 +10,7 @@ const address = value => value.pathname + value.search + value.hash
 export function activate(context) {
   const router = createMemoryRouter(routes({
     host: { href: context.href, navigate: context.navigate },
-    read: async (id, signal) => {
-      const response = await context.request(id ? 'records/' + encodeURIComponent(id) : 'records', { signal })
-      if (!response.ok) throw response
-      return response.json()
-    },
+    read: (id, signal) => context.requestJSON(id ? 'records/' + encodeURIComponent(id) : 'records', { signal }),
   }), {
     initialEntries: [address(context.target.address)],
     hydrationData: context.snapshot,
@@ -46,7 +42,9 @@ export function activate(context) {
     }, [])
     return <WorkspaceAppProvider context={context}><RouterProvider router={router}/></WorkspaceAppProvider>
   }
-  root = hydrateRoot(context.root, <Application/>, {
+  if (context.renderMode === 'replace') context.root.replaceChildren()
+  const render = context.renderMode === 'replace' ? createRoot : hydrateRoot
+  root = render(context.root, <Application/>, {
     identifierPrefix: context.identifierPrefix,
     onRecoverableError: error => context.reportError(error, { stage: 'hydration', recoverable: true, retry: 'same-plan' }),
     onUncaughtError: error => context.reportError(error, { stage: 'hydration', recoverable: false, retry: 'refetch' }),

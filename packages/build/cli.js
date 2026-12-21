@@ -3,11 +3,11 @@ import { startApp } from '@norejs/esmapp/node'
 import { buildApp, checkApp, initApp, loadApp } from './index.js'
 
 const [command, ...args] = process.argv.slice(2)
-const usage = 'esmapp init <directory> [--template starter|catalog] [--app-id <id>] [--package-manager npm|pnpm|yarn] [--force] | build | check | dev [--port <port>] [--base <url>] | start [--port <port>] [--base <url>]'
+const usage = 'esmapp init <directory> [--template starter|catalog] [--app-id <id>] [--render-mode hydrate|replace] [--package-manager npm|pnpm|yarn] [--force] | build | check | dev [--port <port>] [--base <url>] | start [--port <port>] [--base <url>]'
 
 function initOptions(args) {
   if (!args.length || args[0].startsWith('--')) throw new Error(usage)
-  const options = { directory: args[0], template: 'starter', force: false }
+  const options = { directory: args[0], template: 'starter', renderMode: 'hydrate', force: false }
   for (let index = 1; index < args.length; index++) {
     const option = args[index]
     if (option === '--force') {
@@ -18,6 +18,7 @@ function initOptions(args) {
     if (!value) throw new Error(usage)
     if (option === '--template') options.template = value
     else if (option === '--app-id') options.appId = value
+    else if (option === '--render-mode' && ['hydrate', 'replace'].includes(value)) options.renderMode = value
     else if (option === '--package-manager' && ['npm', 'pnpm', 'yarn'].includes(value)) continue
     else throw new Error(usage)
   }

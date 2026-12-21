@@ -34,7 +34,8 @@ export function checkManifest(manifest) {
   if (manifest?.protocolMajor !== protocolMajor || !validId(manifest.appId)
     || typeof manifest.appVersion !== 'string' || !manifest.appVersion.trim()
     || !validPath(manifest.serverEntry) || manifest.serverEntry.endsWith('/')
-    || !Array.isArray(manifest.assets) || !Array.isArray(manifest.styles)) {
+    || !Array.isArray(manifest.assets) || !Array.isArray(manifest.styles)
+    || (manifest.renderMode !== undefined && !['hydrate', 'replace'].includes(manifest.renderMode))) {
     throw new TypeError('Invalid ESMApp manifest')
   }
   const assets = new Set(manifest.assets)
@@ -61,6 +62,7 @@ export function createApp({ manifest, base, readAsset, render, authorize, api, s
     assetBase: assetPrefix,
     apiBase: 'api/',
   }
+  const renderMode = manifest.renderMode ?? 'hydrate'
 
   async function fragment(request, url) {
     let target, base
@@ -91,6 +93,7 @@ export function createApp({ manifest, base, readAsset, render, authorize, api, s
       kind: 'fragment', fragment: {
         protocolMajor, target, appVersion: manifest.appVersion, html: result.html,
         snapshot: result.snapshot, hostContext: readHostContext(request), browser,
+        renderMode,
       },
     }, { headers: privateHeaders })
   }

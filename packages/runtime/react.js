@@ -6,6 +6,7 @@ import { bootFragment } from './client.js'
 
 const AppHostContext = createContext(null)
 const AppOverlayContext = createContext(null)
+const AppNavigationContext = createContext(null)
 const noopSubscribe = () => () => {}
 
 /**
@@ -17,17 +18,33 @@ export function WorkspaceAppProvider({ context, hostContext, overlayRoot, childr
   const subscribe = context?.subscribeHostContext ?? noopSubscribe
   const getSnapshot = context?.getHostContext ?? (() => initial)
   const value = useSyncExternalStore(subscribe, getSnapshot, () => initial)
+  const navigation = context ? {
+    navigate: context.navigate,
+    href: context.href,
+    location: context.location,
+  } : null
   return createElement(AppHostContext.Provider, { value },
-    createElement(AppOverlayContext.Provider, { value: overlayRoot ?? context?.overlayRoot ?? null }, children))
+    createElement(AppNavigationContext.Provider, { value: navigation },
+      createElement(AppOverlayContext.Provider, { value: overlayRoot ?? context?.overlayRoot ?? null }, children)))
 }
 
 export function useAppHostContext() {
   return useContext(AppHostContext)
 }
 
+export const useESMAppHostData = useAppHostContext
+
 export function useAppOverlay() {
   return useContext(AppOverlayContext)
 }
+
+export const useESMAppOverlay = useAppOverlay
+
+export function useAppNavigation() {
+  return useContext(AppNavigationContext)
+}
+
+export const useESMAppNavigation = useAppNavigation
 
 /**
  * Portals are enabled after the first child render. This keeps the server HTML
