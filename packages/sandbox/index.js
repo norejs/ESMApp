@@ -66,13 +66,14 @@ export function rewriteSandboxGlobals(source, { id = 'sandbox.js', globals = def
   return { code: prelude + generated.code, map: generated.map, changed: true }
 }
 
-export function esmappSandboxPlugin(options = {}) {
+export function esmappSandboxPlugin(pluginOptions = {}) {
   return {
     name: 'esmapp-sandbox-global-virtualization',
     enforce: 'post',
-    transform(code, id) {
-      if (!shouldTransform(id, options)) return null
-      const result = rewriteSandboxGlobals(code, { id, globals: options.globals ?? defaultGlobals })
+    transform(code, id, transformOptions) {
+      if (transformOptions?.ssr) return null
+      if (!shouldTransform(id, pluginOptions)) return null
+      const result = rewriteSandboxGlobals(code, { id, globals: pluginOptions.globals ?? defaultGlobals })
       return result.changed ? result : null
     },
   }

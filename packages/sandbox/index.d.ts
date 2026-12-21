@@ -34,6 +34,6 @@ export interface SandboxRuntime {
   getClearTimeout(rawWindow?: Window): typeof clearTimeout
 }
 export function rewriteSandboxGlobals(source: string, options?: { id?: string; globals?: readonly string[] }): { code: string; map: unknown; changed: boolean }
-export function esmappSandboxPlugin(options?: { include?: Array<string | RegExp | ((id: string) => boolean)>; exclude?: Array<string | RegExp | ((id: string) => boolean)>; globals?: readonly string[] }): { name: string; enforce: 'post'; transform(code: string, id: string): { code: string; map: unknown } | null }
+export function esmappSandboxPlugin(options?: { include?: Array<string | RegExp | ((id: string) => boolean)>; exclude?: Array<string | RegExp | ((id: string) => boolean)>; globals?: readonly string[] }): { name: string; enforce: 'post'; transform(code: string, id: string, options?: { ssr?: boolean }): { code: string; map: unknown } | null }
 export function createSandboxRuntime(options?: { rawGlobalThis?: typeof globalThis; rawWindow?: Window; rawDocument?: Document; policy?: SandboxPolicy; appId?: string; instanceId?: string; root?: HTMLElement; overlayRoot?: HTMLElement }): SandboxRuntime
 export function installSandboxRuntime(runtime: SandboxRuntime, target?: typeof globalThis): () => void

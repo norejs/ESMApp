@@ -40,6 +40,10 @@ export default defineESMApp({
 Leaving `clientPlugins` unchanged keeps the default ESMApp build completely
 unsandboxed.
 
+Sandbox rewriting is browser-only. The plugin skips SSR transforms, and the
+supported ESMApp setup places it in `clientPlugins`. Server entries continue to
+run in the normal Node process without a sandbox runtime.
+
 The generated source uses calls such as:
 
 ```ts

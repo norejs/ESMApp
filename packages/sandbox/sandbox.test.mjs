@@ -107,4 +107,5 @@ test('plugin transforms selected source modules and skips node_modules by defaul
   const plugin = esmappSandboxPlugin({ include: ['/src/'] })
   assert.ok(plugin.transform(`export const value = window.location`, '/project/src/app.jsx'))
   assert.equal(plugin.transform(`export const value = window.location`, '/project/node_modules/pkg/index.js'), null)
+  assert.equal(plugin.transform(`export const value = window.location`, '/project/src/app.jsx', { ssr: true }), null)
 })

@@ -63,6 +63,8 @@ const runtime = createSandboxRuntime({
 
 The build plugin contains no business mappings. It only rewrites selected
 references. The host policy supplies application-specific behavior at runtime.
+The plugin skips Vite SSR transforms even if it is accidentally listed in a
+server plugin array. Add it to `clientPlugins` for the supported setup.
 
 This is capability virtualization. It is not a security sandbox. Untransformed
 third-party modules, dynamic `eval` or `Function` calls, DOM brand checks and
