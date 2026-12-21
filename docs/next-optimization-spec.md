@@ -4,7 +4,7 @@ Status: proposed
 
 This specification defines the next public contract for ESMApp. It narrows the default integration path, makes lifecycle errors observable, and gives the CLI enough information to generate and validate a complete React application.
 
-The current `0.1.0-beta.6` APIs remain compatible during the transition. New behavior described here becomes the default for the next prerelease after implementation and verification.
+The current `0.1.0-beta.7` APIs remain compatible during the transition. New behavior described here becomes the default for the next prerelease after implementation and verification.
 
 ## 1. Design goals
 
@@ -126,6 +126,16 @@ interface ActivationHandle {
 
 type Activate = (context: ActivationContext) => ActivationHandle
 ```
+
+Generated entries also export their declared mode.
+
+```ts
+export const renderMode: 'hydrate' | 'replace' = 'hydrate'
+```
+
+The runtime rejects a declared mode that differs from the fragment manifest
+with `ESMAPP_RENDER_MODE_MISMATCH`. Custom entries may omit this optional
+export while they migrate, but generated entries always include it.
 
 `activate` MUST return the handle synchronously. The runtime MUST reject these cases with `ESMAPP_ACTIVATION_INVALID`.
 
@@ -255,6 +265,7 @@ The build MUST rewrite imported images, fonts, CSS URLs and dynamic chunks. The 
 - inline CSS URLs that cannot be assigned to the asset base
 - favicon and font paths outside the application resource scope
 - direct deployment-domain concatenation in browser source
+- common root-relative `fetch`, `new URL`, `WebSocket` and `EventSource` calls
 
 The runtime continues to validate manifest resources. Build-time checking provides the earlier and more actionable failure.
 

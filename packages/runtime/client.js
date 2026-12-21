@@ -191,6 +191,13 @@ export function mountFragment({
       ]), signal)
       current()
       if (typeof module.activate !== 'function') throw new TypeError('ESMApp entry does not export activate')
+      const expectedRenderMode = fragment.renderMode ?? 'hydrate'
+      if (module.renderMode !== undefined && module.renderMode !== expectedRenderMode) {
+        const error = new TypeError(`ESMApp entry render mode ${module.renderMode} does not match ${expectedRenderMode}`)
+        error.code = 'ESMAPP_RENDER_MODE_MISMATCH'
+        error.esmappStage = 'activation'
+        throw error
+      }
       failureStage = 'activation'
       const request = (path, options = {}) => {
         current()

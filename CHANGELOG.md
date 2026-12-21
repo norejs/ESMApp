@@ -1,6 +1,16 @@
 # Changelog
 
-## 0.1.0-beta.6
+## Unreleased
+
+- Add `createESMAppActivation` for custom React entries, centralizing `hydrate`/
+  `replace` root setup and idempotent disposal.
+- Validate an optional browser-entry `renderMode` declaration against the
+  server manifest before activation.
+- Extend build checks to catch common root-relative `fetch`, `URL`, WebSocket
+  and EventSource resource expressions.
+- Add role-based child author, host integration and troubleshooting guides.
+
+## 0.1.0-beta.7
 
 - Validate that `activate()` synchronously returns a `ready` promise and an idempotent `dispose` function.
 - Add a general starter template for `esmapp init` and keep the catalog fixture behind `--template catalog`.

@@ -4,6 +4,28 @@ import { createContext, createElement, useContext, useEffect, useRef, useState, 
 import { createPortal } from 'react-dom'
 import { bootFragment } from './client.js'
 
+/** Centralizes render-mode handling for custom React browser entries. */
+export function createESMAppActivation(context, { render, ready, dispose } = {}) {
+  if (!context || typeof render !== 'function') throw new TypeError('createESMAppActivation requires a render function')
+  let root
+  let disposed = false
+  try {
+    if (context.renderMode === 'replace') context.root.replaceChildren()
+    root = render({ context, root: context.root, hydrate: context.renderMode !== 'replace' })
+  } catch (error) {
+    try { dispose?.(undefined, error) } catch { /* preserve the original activation error */ }
+    throw error
+  }
+  return {
+    ready: Promise.resolve(ready),
+    dispose() {
+      if (disposed) return
+      disposed = true
+      try { dispose?.(root) } finally { root?.unmount?.() }
+    },
+  }
+}
+
 const AppHostContext = createContext(null)
 const AppOverlayContext = createContext(null)
 const AppNavigationContext = createContext(null)

@@ -16,7 +16,7 @@ ESMApp runs trusted first-party applications as server-rendered workspaces. The 
 | `@norejs/esmapp/next-react` | Reconcile a Next.js App Router location with the current ESMApp plan |
 | `@norejs/esmapp/node` | Serve a Fetch handler over Node HTTP |
 
-[Quickstart](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-quickstart.md) · [Protocol and deployment](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-spec.md) · [Node example](https://github.com/norejs/ESMApp/tree/main/examples/node-host) · [Next.js example](https://github.com/norejs/ESMApp/tree/main/examples/next-host)
+[Quickstart](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-quickstart.md) · [Child author guide](https://github.com/norejs/ESMApp/blob/main/docs/child-author-guide.md) · [Host integration guide](https://github.com/norejs/ESMApp/blob/main/docs/host-integration-guide.md) · [Troubleshooting](https://github.com/norejs/ESMApp/blob/main/docs/troubleshooting.md) · [Protocol and deployment](https://github.com/norejs/ESMApp/blob/main/docs/ssr-extension-spec.md) · [Node example](https://github.com/norejs/ESMApp/tree/main/examples/node-host) · [Next.js example](https://github.com/norejs/ESMApp/tree/main/examples/next-host)
 
 The high-level React host mounts one application entry point. A server adapter prepares a plan, then the host passes a serializable presentation context to `ESMAppProvider`.
 
@@ -41,6 +41,10 @@ export function activate(context) {
   // Use <WorkspacePortal> for the application's shared Dialog or Popover adapter.
 }
 ```
+
+Custom entries can use `createESMAppActivation` from `@norejs/esmapp/react` to
+apply the manifest render mode and make React root disposal idempotent. The
+generated starter already follows this lifecycle directly.
 
 The host framework exposes one location snapshot and one subscription. The runtime uses that port while the host router is fetching a new plan.
 

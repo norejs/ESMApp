@@ -5,6 +5,8 @@ import { WorkspaceAppProvider } from '@norejs/esmapp/react'
 import { routes } from './routes.jsx'
 import './app.css'
 
+export const renderMode = import.meta.env.ESMAPP_RENDER_MODE
+
 const address = value => value.pathname + value.search + value.hash
 
 export function activate(context) {

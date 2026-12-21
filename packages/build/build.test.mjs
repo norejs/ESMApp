@@ -40,3 +40,14 @@ test('build rejects root-relative asset references before bundling', async () =>
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('build rejects root-relative runtime resource requests before bundling', async () => {
+  const root = await mkdtemp(resolve(process.cwd(), '.esmapp-build-test-'))
+  try {
+    await initApp(resolve(root, 'unsafe'))
+    await appendFile(resolve(root, 'unsafe/src/routes.jsx'), `\nexport const unsafeRequest = () => fetch('/api/records')\n`)
+    await assert.rejects(buildApp(resolve(root, 'unsafe')), /Root-relative resource reference/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})

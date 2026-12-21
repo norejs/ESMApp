@@ -95,12 +95,12 @@ function outputFiles(result) {
 }
 
 const sourceExtensions = new Set(['.js', '.jsx', '.ts', '.tsx', '.css', '.html'])
-const assetExtension = /\.(?:css|js|mjs|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|wasm)(?:[?#'"`]|$)/i
 
 function unsafeResourceReference(text) {
   return /(?:src|href)\s*=\s*["']\//i.test(text)
     || /(?:src|href)\s*[:=]\s*["']\/[^"']+\.(?:css|js|mjs|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|wasm)(?:[?#"']|$)/i.test(text)
     || /url\(\s*["']?\//.test(text)
+    || /\b(?:fetch|new\s+URL|WebSocket|EventSource)\(\s*["']\//.test(text)
 }
 
 async function checkSourceReferences(root) {
@@ -112,7 +112,7 @@ async function checkSourceReferences(root) {
     if (!sourceExtensions.has(extension)) continue
     const file = resolve(root, path)
     const text = await readFile(file, 'utf8')
-    if (unsafeResourceReference(text) && (extension === '.css' || extension === '.html' || /\.(?:jsx?|tsx?)$/.test(extension) && assetExtension.test(text))) {
+    if (unsafeResourceReference(text) && (extension === '.css' || extension === '.html' || /\.(?:jsx?|tsx?)$/.test(extension))) {
       throw new TypeError('Root-relative resource reference in ' + path + '. Use a build import or context.asset().')
     }
   }
@@ -161,6 +161,7 @@ export async function buildApp(directory = process.cwd()) {
     }
     const browser = await build({
       ...common, plugins: [browserBoundary, config.clientPlugins ?? []],
+      define: { 'import.meta.env.ESMAPP_RENDER_MODE': JSON.stringify(config.renderMode ?? 'hydrate') },
       build: {
         outDir: resolve(stage, 'browser'), assetsInlineLimit: 0,
         cssCodeSplit: false,

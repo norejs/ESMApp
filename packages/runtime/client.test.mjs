@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { mountFragment, validateActivationHandle } from './client.js'
+import { createESMAppActivation } from './react.js'
 
 test('activation handles must be synchronous and expose ready and dispose', () => {
   const handle = { ready: Promise.resolve(), dispose() {} }
@@ -12,6 +13,22 @@ test('activation handles must be synchronous and expose ready and dispose', () =
       return true
     })
   }
+})
+
+test('createESMAppActivation applies replace mode and disposes a React-like root once', async () => {
+  const calls = []
+  const root = { replaceChildren() { calls.push('replace') } }
+  const reactRoot = { unmount() { calls.push('unmount') } }
+  const context = { root, renderMode: 'replace' }
+  const activation = createESMAppActivation(context, {
+    render(input) { calls.push(input.hydrate); return reactRoot },
+    ready: Promise.resolve(),
+    dispose(value) { assert.equal(value, reactRoot); calls.push('dispose') },
+  })
+  await activation.ready
+  activation.dispose()
+  activation.dispose()
+  assert.deepEqual(calls, ['replace', false, 'dispose', 'unmount'])
 })
 
 test('requestJSON parses successful JSON and reports HTTP failures with app identity', async () => {
@@ -47,4 +64,21 @@ test('requestJSON parses successful JSON and reports HTTP failures with app iden
   await handle.ready
   assert.deepEqual(calls, ['https://example.test/api/records'])
   handle.dispose()
+})
+
+test('activation rejects an entry whose declared render mode differs from the manifest', async () => {
+  const source = `export const renderMode = 'replace'; export function activate() { return { ready: Promise.resolve(), dispose() {} } }`
+  const root = { dataset: { esmappInstance: 'main' }, isConnected: true, ownerDocument: {} }
+  const plan = {
+    fragment: {
+      target: { appId: 'catalog', instanceId: 'main', generation: 1, requestId: 5,
+        address: { pathname: '/', search: '', hash: '' } },
+      appVersion: '1.0.0', html: '', snapshot: null, renderMode: 'hydrate',
+    },
+    browser: { entry: 'data:text/javascript,' + encodeURIComponent(source), styles: [],
+      assetBase: 'https://example.test/assets/', apiBase: 'https://example.test/api/' },
+  }
+  const navigation = { getSnapshot: () => ({ pathname: '/', search: '', hash: '' }), subscribe: () => () => {}, commit() {}, href: () => '/' }
+  const handle = mountFragment({ plan, root, navigation })
+  await assert.rejects(handle.ready, error => error.code === 'ESMAPP_RENDER_MODE_MISMATCH')
 })
