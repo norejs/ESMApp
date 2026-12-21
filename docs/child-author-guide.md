@@ -7,7 +7,7 @@ URL, credentials and shell navigation outside business routes.
 ## Create and run
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.8 -- esmapp init catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.9 -- esmapp init catalog
 cd catalog
 npm install
 npm run dev
@@ -20,15 +20,17 @@ single `dist/app` artifact.
 
 ## Rules for application code
 
-- Use the child route location. Links and redirects go through the generated
-  `host.href` and `host.navigate` helpers, or the equivalent runtime helpers.
+- Use `Link`, `useNavigate`, `useParams` and `useSearchParams` from `react-router`.
+  Derive selected IDs from the URL on every render. Both templates pair
+  `renderESMAppRoutes` and `activateESMAppRoutes`. Existing JSX routes can use
+  `activateESMAppRouter`. See the [migration guide](react-router.md).
 - Use build imports for images, fonts, CSS and lazy chunks. Use
   `context.asset()` for a runtime asset name and `context.requestJSON()` for a
   JSON API request.
 - Keep the browser entry export synchronous. `activate(context)` must return
   `{ready, dispose}` immediately. The `ready` promise resolves only after the
   first view is usable. `dispose` must be idempotent.
-- Wrap shared React providers once in `WorkspaceAppProvider`. Use
+- The router helpers provide `WorkspaceAppProvider` automatically. Use
   `WorkspacePortal` or `useAppOverlay()` for dialogs and popovers that must be
   placed in the host overlay container.
 - Read host presentation state with `useAppHostContext()` or

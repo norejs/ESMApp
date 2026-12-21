@@ -7,7 +7,7 @@ Use Node.js 22.12 or later. This guide uses the published npm packages and the g
 ## 1. Create an application
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.8 -- esmapp init workspace
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.9 -- esmapp init workspace
 cd workspace
 npm install
 npm run dev
@@ -29,12 +29,12 @@ export default defineESMApp({
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes.jsx` | Pages, routes, loaders and actions. `AppLink` generates navigable host URLs. |
+| `src/routes.jsx` | Pages, routes, loaders and actions. Use `Link` and `useSearchParams` from `react-router`. |
 | `src/entry.server.jsx` | Authorization, SSR, business data and API handlers. Keep database access and secrets here or in `*.server.*` modules. |
-| `src/entry.client.jsx` | Hydrate the workspace with server loader data, subscribe to host navigation and call the API with `context.request()`. |
+| `src/entry.client.jsx` | Hydrate the workspace with server loader data, subscribe to host navigation and call the API with `context.requestJSON()`. |
 | `src/app.css` | Scope styles to the application. Use the host's `overlayRoot` for component libraries that take a portal target. |
 
-Use `href` for host navigation, build-time imports or `asset` for static resources, and `request` for business APIs. Each uses its own base URL. Create mutable instance state in `activate(context)`. Release application-owned listeners, timers and overlays in `dispose()`. [Template browser entry](../packages/build/template/src/entry.client.jsx)
+The starter pairs `renderESMAppRoutes` with `activateESMAppRoutes`. Use logical routes like `/records/one` in pages and derive the selected record from route or query parameters. The adapter owns history replay and React cleanup. Use build imports or `asset` for static resources and `requestJSON` for JSON APIs. [React Router integration](react-router.md) · [Template browser entry](../packages/build/template/src/entry.client.jsx)
 
 ## 3. Build and deploy
 
@@ -53,7 +53,7 @@ The host uses a stable application URL. Each response identifies its `appVersion
 In the host project, install the runtime from npm. A React host uses its existing React 19 installation.
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.8
+npm install @norejs/esmapp@0.1.0-beta.9
 ```
 
 The server adapter prepares the current request. The React facade consumes the resulting plan.
@@ -75,19 +75,19 @@ The lower-level server preparation API remains available for a custom host. Regi
 import { createRegistry, prepareFragment } from '@norejs/esmapp/server'
 
 const registry = createRegistry()
-const catalog = registry.register({
-  appId: 'catalog',
-  base: '/catalog',
-  appBase: 'https://apps.example.com/catalog/',
-  authorize: request => canAccessCatalog(request),
+const workspace = registry.register({
+  appId: 'workspace',
+  base: '/workspace',
+  appBase: 'https://apps.example.com/workspace/',
+  authorize: request => canAccessWorkspace(request),
   context: request => ({ locale: localeFor(request), theme: 'light' }),
-  headers: request => catalogServiceCredentials(request),
+  headers: request => workspaceServiceCredentials(request),
 })
 
 const result = await prepareFragment({
-  app: catalog,
+  app: workspace,
   request,
-  instanceId: 'catalog',
+  instanceId: 'workspace',
 })
 ```
 
@@ -95,14 +95,14 @@ When `result.kind === 'plan'`, pass the plan to `ESMApp`. Pass a browser-side `t
 
 ## 5. Next.js host adapter
 
-Preserve the raw App Router address in a request header, then prepare the fragment with the published adapter.
+Use `getNextESMAppAddress(request)` in the [host proxy](../examples/next-host/proxy.js) to set `x-esmapp-address` on each request. Pass the result of server preparation to `NextESMApp` from `@norejs/esmapp/next-react` inside the provider. [Complete Next.js example](react-router.md#host)
 
 ```tsx
 import { headers } from 'next/headers'
 import { prepareNextESMApp } from '@norejs/esmapp/next'
 
 const result = await prepareNextESMApp({
-  app: catalog,
+  app: workspace,
   headers,
   origin: process.env.ESMAPP_HOST_ORIGIN,
 })

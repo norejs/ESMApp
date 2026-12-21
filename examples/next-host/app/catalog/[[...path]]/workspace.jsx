@@ -1,9 +1,12 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { ESMApp, ESMAppOverlayHost, ESMAppProvider } from '@norejs/esmapp/esmapp-react'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { ESMAppOverlayHost, ESMAppProvider } from '@norejs/esmapp/esmapp-react'
 import { NextESMApp } from '@norejs/esmapp/next-react'
 
 export default function Workspace({ plan, base }) {
+  const pathname = usePathname()
+  const search = useSearchParams()
   const [theme, setTheme] = useState('light')
   const context = useMemo(() => ({ locale: 'en', theme }), [theme])
   return <ESMAppProvider
@@ -13,7 +16,7 @@ export default function Workspace({ plan, base }) {
     onDiagnostic={diagnostic => console.error('[ESMApp workspace diagnostic]', diagnostic)}
   >
     <div className={'workspace-theme workspace-theme-' + theme}>
-      <div className="workspace-toolbar">
+      <div className="workspace-toolbar" data-host-path={pathname} data-host-query={search.toString()}>
         <span>Catalog workspace</span>
         <button type="button" onClick={() => setTheme(value => value === 'light' ? 'dark' : 'light')}>Toggle theme</button>
       </div>

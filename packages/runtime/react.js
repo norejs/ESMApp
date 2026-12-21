@@ -2,7 +2,7 @@
 
 import { createContext, createElement, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { bootFragment } from './client.js'
+import { bootFragment, createPathnameNavigation } from './client.js'
 
 /** Centralizes render-mode handling for custom React browser entries. */
 export function createESMAppActivation(context, { render, ready, dispose } = {}) {
@@ -91,10 +91,11 @@ function Workspace({ plan, workspaceRef }) {
   })
 }
 
-function Instance({ plan, planKey, base, transport, navigation, hostContext, overlayRoot: externalOverlay,
+function Instance({ plan, planKey, base, transport, navigation, copyHistoryState, hostContext, overlayRoot: externalOverlay,
   activationReady = true, onStatus, onDiagnostic, renderStatus }) {
   const root = useRef(null)
   const overlays = useRef(null)
+  const localNavigation = useRef(null)
   const statusNode = useRef(null)
   const planRef = useRef(plan)
   planRef.current = plan
@@ -106,17 +107,24 @@ function Instance({ plan, planKey, base, transport, navigation, hostContext, ove
     const currentPlan = planRef.current
     const html = currentPlan.fragment.html
     if (statusNode.current) statusNode.current.hidden = true
+    const owned = navigation ? null : createPathnameNavigation(base, workspace.ownerDocument.defaultView, copyHistoryState)
+    localNavigation.current = owned
     const dispose = bootFragment({
       plan: currentPlan, base, root: workspace, status: statusNode.current,
-      overlayRoot: externalOverlay ?? overlays.current, navigation, hostContext, transport,
+      overlayRoot: externalOverlay ?? overlays.current, navigation: navigation ?? owned, hostContext, transport,
       onStatus(next) { setStatusState(next); onStatus?.(next) }, onDiagnostic,
     })
     return () => {
+      localNavigation.current = null
+      owned?.dispose()
       dispose()
       // React Strict Mode may immediately run setup again using this node.
       workspace.innerHTML = html
     }
-  }, [planKey, base, transport, navigation, hostContext, externalOverlay, activationReady, attempt])
+  }, [planKey, base, transport, navigation, copyHistoryState, hostContext, externalOverlay, activationReady, attempt])
+  // A host menu can commit the original SSR URL without changing the plan
+  // key or firing popstate. Re-read after commit without remounting the child.
+  useEffect(() => { localNavigation.current?.sync() })
   const statusView = renderStatus?.(statusState, () => retry(value => value + 1))
   return createElement('section', null,
     createElement(Workspace, { workspaceRef: root, plan: planRef.current }),

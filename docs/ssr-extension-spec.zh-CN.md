@@ -4,7 +4,7 @@
 
 ESMApp 面向可信第一方子应用。子应用发布一个全栈应用，由同一个 Fetch handler 提供 SSR 片段、浏览器资源和业务 API。宿主保留页面外壳、入口授权和浏览器历史，在工作区内渲染片段并激活交互。React Router 7 Data Mode 是参考子应用模板，Node HTTP 和 Next.js App Router 是参考宿主。
 
-本规范对应仓库中的 `0.1.0-beta.8` 实现。Minister Frame 是独立方案，使用独立仓库与包。ESMApp 的浏览器代码在宿主页权限下执行，服务端代码仅在部署其 handler 的进程运行。
+本规范对应仓库中的 `0.1.0-beta.9` 实现。Minister Frame 是独立方案，使用独立仓库与包。ESMApp 的浏览器代码在宿主页权限下执行，服务端代码仅在部署其 handler 的进程运行。
 
 ## 1. 责任与分层
 
@@ -179,3 +179,7 @@ React Router 模板在服务器用 `createStaticHandler` 和 `StaticRouterProvid
 `npm test` 覆盖契约、协议、路由引擎、两个宿主。独立消费者由 npm tarball 安装，初始化商品应用并生产构建。Node 浏览器套件覆盖原位 SSR 激活、深链和重载、一次 loader、CSS 和图片、动态分包、原生弹层和焦点、viewer/editor、业务保存、加载失败恢复。Next.js 套件运行实际生产构建，验证首屏原位激活、原始 query、历史回放、一次 loader、工作区内零 RSC 请求及保存。
 
 发布前将模板演示身份和内存数据换成实际业务实现，联验目标部署的登录、HTTPS 和 CSP、跨源资源策略、旧产物保留与 API 兼容。框架的本地 A → B → A 测试覆盖稳定注册下的入口资源和版本变化。集成工作区和发布平台的可用性由各自业务环境测试确认。 [快速开始](ssr-extension-quickstart.zh-CN.md) · [应用与 Node 验收](../tests/full-stack.mjs) · [Next.js 验收](../tests/next-host.mjs)
+
+## React Router 适配
+
+[React Router 适配器](react-router.zh-CN.md) 支持 JSX 路由和 Data Mode。浏览器前进、后退时回放逻辑路径、查询参数和 hash，避免再次写入历史。数字导航需要 `NavigationPort.go`。可选的 `getEntry` 用于提供历史记录标识、动作和临时状态。v1 片段格式保持不变。

@@ -21,6 +21,13 @@ hold an old workspace pending while a new host route is being prepared.
 The host still owns entry authorization. The child application authorizes its
 own business API calls.
 
+## Next.js App Router
+
+Use `getNextESMAppAddress` in the host proxy and `prepareNextESMApp` on the server.
+Render `NextESMApp` inside the provider. Keep the original pathname and query.
+Avoid a query-based React key, a second browser router or synthetic popstate
+events. [Next.js setup and child routing](react-router.md)
+
 ## Navigation adapter
 
 The runtime consumes this framework-neutral interface.

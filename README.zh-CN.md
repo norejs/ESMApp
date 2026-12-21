@@ -10,6 +10,7 @@ ESMApp 是面向可信第一方应用的轻量全栈嵌入框架。子应用通�
 
 - [图解架构与接入](docs/architecture.html)（下载后可离线打开）
 - [快速开始](docs/ssr-extension-quickstart.zh-CN.md)
+- [React Router、Next.js 接入与订单返回问题迁移指南](docs/react-router.zh-CN.md)
 - [v1 技术规范](docs/ssr-extension-spec.zh-CN.md)
 - [下一阶段优化需求](docs/next-optimization-requirements.zh-CN.md)
 - [下一阶段优化 Spec](docs/next-optimization-spec.md)
@@ -21,7 +22,7 @@ ESMApp 是面向可信第一方应用的轻量全栈嵌入框架。子应用通�
 使用 Node.js 22.12 或更新版本。从 npm 安装 CLI 并生成一个通用 ESMApp 子应用。
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.8 -- esmapp init workspace
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.9 -- esmapp init workspace
 cd workspace
 npm install
 npm run dev
@@ -30,7 +31,7 @@ npm run dev
 CLI 也提供商品目录模板用于本地验收。
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.8 -- esmapp init catalog-demo --template catalog
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.9 -- esmapp init catalog-demo --template catalog
 ```
 
 三个 npm 包为 [运行时](https://www.npmjs.com/package/@norejs/esmapp)、[协议](https://www.npmjs.com/package/@norejs/esmapp-contract)和[构建 CLI](https://www.npmjs.com/package/@norejs/esmapp-build)。

@@ -7,6 +7,8 @@ ESMApp runs trusted first-party applications as server-rendered workspaces. The 
 | `@norejs/esmapp/app` | Create the application Fetch handler |
 | `@norejs/esmapp/server` | Register applications and prepare a fragment for a host response |
 | `@norejs/esmapp/client` | Activate the workspace and connect host navigation |
+| `@norejs/esmapp/react-router` | Connect JSX routes or a Data Mode route table to the host |
+| `@norejs/esmapp/react-router/server` | Render the Data Mode route table with SSR loader data |
 | `@norejs/esmapp/react` | Provide a child entry with `WorkspaceAppProvider`, `WorkspacePortal`, or use low-level `FragmentMount` |
 | `@norejs/esmapp/workspace` | Create a stable host context store with `createWorkspaceStore` |
 | `@norejs/esmapp/workspace-react` | Install one host `WorkspaceProvider`, `WorkspaceOutlet` and `WorkspaceOverlayHost` |
@@ -31,20 +33,23 @@ export function CatalogWorkspace({ plan }) {
 }
 ```
 
-The child entry wraps its router once. Generated and custom React entries can read the navigation bridge with `useAppNavigation` or `useESMAppNavigation`.
+Use React 19 and React Router 7.18.8 in the child. The CLI starter pairs
+`renderESMAppRoutes` on the server with `activateESMAppRoutes` in the browser.
+For an existing JSX route tree, connect the browser entry once.
 
 ```tsx
-import { WorkspaceAppProvider, WorkspacePortal, useAppHostContext } from '@norejs/esmapp/react'
+import { activateESMAppRouter } from '@norejs/esmapp/react-router'
+import { AppRoutes } from './routes.jsx'
 
 export function activate(context) {
-  // hydrateRoot(context.root, <WorkspaceAppProvider context={context}>...</WorkspaceAppProvider>)
-  // Use <WorkspacePortal> for the application's shared Dialog or Popover adapter.
+  return activateESMAppRouter(context, <AppRoutes />)
 }
 ```
 
-Custom entries can use `createESMAppActivation` from `@norejs/esmapp/react` to
-apply the manifest render mode and make React root disposal idempotent. The
-generated starter already follows this lifecycle directly.
+Use `Link`, `useNavigate` and `useSearchParams` from `react-router` in pages.
+The adapter installs the provider, handles readiness and disposes the root.
+See the [React Router guide](https://github.com/norejs/ESMApp/blob/main/docs/react-router.md)
+for SSR, shell replacement, Next.js and queries.
 
 The host framework exposes one location snapshot and one subscription. The runtime uses that port while the host router is fetching a new plan.
 

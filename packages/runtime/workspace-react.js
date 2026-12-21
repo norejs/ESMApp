@@ -90,7 +90,7 @@ export function WorkspaceOverlayHost({ children, ...props }) {
 }
 
 export function WorkspaceOutlet({
-  initial, appId, instanceId, base, navigation, transport, hostNavigation, routeResolver,
+  initial, appId, instanceId, base, navigation, transport, hostNavigation, routeResolver, copyHistoryState,
   renderPending, renderStatus, onStatus, onDiagnostic,
 }) {
   const runtime = useWorkspaceRuntime()
@@ -162,7 +162,7 @@ export function WorkspaceOutlet({
       : createElement('div', { 'data-esmapp-pending': '', role: 'status', 'aria-live': 'polite' }, 'Loading workspace…')
   }
   return createElement(FragmentMount, {
-    plan, base: base ?? '/', navigation: navigation ?? runtime.navigation,
+    plan, base: base ?? '/', copyHistoryState, navigation: navigation ?? runtime.navigation,
     transport: transport ?? runtime.transport, hostContext: runtime.context, overlayRoot,
     onStatus: forwardStatus,
     onDiagnostic: forwardDiagnostic,

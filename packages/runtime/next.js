@@ -1,5 +1,13 @@
 import { prepareESMApp } from './server.js'
 
+export function getNextESMAppAddress(request) {
+  const url = new URL(request.url)
+  // Remove only Next's transport field. Re-encoding the other parameters
+  // would change the plan identity for URLs such as ?q=a%20b or ?flag.
+  const query = url.search.slice(1).split('&').filter(part => !/^_rsc(?:=|$)/.test(part)).join('&')
+  return url.pathname + (query ? '?' + query : '')
+}
+
 function readHeaders(value) {
   if (typeof value === 'function') return Promise.resolve(value())
   return Promise.resolve(value)

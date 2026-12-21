@@ -1,10 +1,9 @@
-:root { color: #172b2b; background: #f5f8f7; font: 16px/1.5 system-ui, sans-serif; }
-* { box-sizing: border-box; }
-body { margin: 0; }
+.esmapp-starter { color: #172b2b; background: #f5f8f7; font: 16px/1.5 system-ui, sans-serif; }
+.esmapp-starter, .esmapp-starter * { box-sizing: border-box; }
 .esmapp-starter { max-width: 48rem; margin: 0 auto; padding: 4rem 1.5rem; }
 .esmapp-starter h1 { margin: .25rem 0 1rem; font-size: clamp(2rem, 7vw, 4rem); line-height: 1.05; }
 .esmapp-starter h2 { margin-top: 2rem; }
 .esmapp-starter a { color: #126b5b; }
 .esmapp-starter section { border: 1px solid #c9ddd7; border-radius: .8rem; background: white; padding: 1.25rem; margin: 2rem 0; }
 .esmapp-starter li { margin: .5rem 0; }
-.eyebrow { color: #126b5b; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.esmapp-starter .eyebrow { color: #126b5b; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }

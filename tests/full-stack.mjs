@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { listen } from '@norejs/esmapp/node'
+import { checkStarter } from './starter-preview.mjs'
 import { createReferenceHost } from '../examples/node-host/host.mjs'
 import { exec, packedCatalog, repo } from './fixture.mjs'
 
@@ -142,6 +143,13 @@ async function exercise({ engine, host, app, calls, expectedVersion }) {
 const fixture = await packedCatalog()
 const running = []
 try {
+  for (const mode of ['hydrate', 'replace']) {
+    const cwd = resolve(fixture.dir, 'starter-' + mode)
+    await exec(fixture.cli, ['init', cwd, '--render-mode', mode])
+    await exec(fixture.cli, ['build'], { cwd })
+    await exec(fixture.cli, ['check'], { cwd })
+    await checkStarter(cwd, mode === 'hydrate' ? '' : '/team/workspace')
+  }
   const built = resolve(fixture.dir, 'dist/app')
   const exported = pathToFileURL(resolve(built, 'server/index.mjs'))
   const privateKey = 'fixture-local-credentials'

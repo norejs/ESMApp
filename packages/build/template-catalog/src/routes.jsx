@@ -1,31 +1,21 @@
 import React, { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
-import { Form, useActionData, useLoaderData, useNavigation, useRouteError } from 'react-router'
+import { Link, Form, useActionData, useLoaderData, useNavigation, useRouteError } from 'react-router'
 import { useAppHostContext, WorkspacePortal } from '@norejs/esmapp/react'
-import { parseAddress } from '@norejs/esmapp-contract'
 import box from './box.svg?url'
 
 const Notes = lazy(() => import('./notes.jsx'))
-
-function AppLink({ path, children, host }) {
-  const address = parseAddress(path)
-  return <a href={host.href(address)} onClick={event => {
-    if (!host.navigate || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-    event.preventDefault()
-    host.navigate(address)
-  }}>{children}</a>
-}
 
 function RouteError() {
   const error = useRouteError()
   return <main className="esmapp-catalog"><h1>Catalog unavailable</h1><p>{error?.status === 404 ? 'Product not found.' : 'Please try again.'}</p></main>
 }
 
-export function routes({ read, save, host, assetBase }) {
+export function routes({ read, save, assetBase }) {
   function List() {
     const products = useLoaderData()
     return <main className="esmapp-catalog"><h1>Product catalog</h1><p>Manage stock and open individual product records.</p>
       <article><ul>{products.map(item => <li key={item.id}>
-        <AppLink host={host} path={'/products/' + item.id + '?tag=stock&tag=active#inventory'}>{item.name}</AppLink>
+        <Link to={'/products/' + item.id + '?tag=stock&tag=active#inventory'}>{item.name}</Link>
       </li>)}</ul></article>
     </main>
   }
@@ -42,14 +32,12 @@ export function routes({ read, save, host, assetBase }) {
     const [interactive, setInteractive] = useState(false)
     useEffect(() => setInteractive(true), [])
     return <main className="esmapp-catalog">
-      <p><AppLink host={host} path="/products">All products</AppLink></p>
+      <p><Link to="/products">All products</Link></p>
       <h1>{item.name}</h1>
       <p data-testid="host-context">Locale: {hostContext.locale ?? 'default'} · Theme: {hostContext.theme ?? 'default'}</p>
       <article id="inventory">
         <img src={new URL(box.replace(/^\//, ''), assetBase).href} width="80" height="80" alt="Illustration of a shipping box"/>
-        <Form method="post" onSubmit={event => {
-          if (!host.navigate) event.preventDefault()
-        }}>
+        <Form method="post">
           <label htmlFor={quantity}>Stock quantity</label>
           <input id={quantity} key={item.id + ':' + item.stock} name="stock" type="number" min="0" max="99999" required defaultValue={item.stock}/>
           <button disabled={!interactive || navigation.state !== 'idle'}>Save stock</button>

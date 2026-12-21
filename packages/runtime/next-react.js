@@ -4,7 +4,14 @@ import { createElement, useEffect, useMemo, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { createESMAppRoute } from './route.js'
 import { createHostNavigationPort } from './host-navigation.js'
-import { ESMApp } from './esmapp-react.js'
+import { WorkspaceOutlet } from './workspace-react.js'
+
+// Next treats writes bearing its own flags as internal updates and skips
+// notifying usePathname/useSearchParams. Let its patched History API add them.
+function copyHistoryState(state) {
+  const { __NA, _N, __PRIVATE_NEXTJS_INTERNALS_TREE, ...custom } = state ?? {}
+  return custom
+}
 
 function useHash() {
   const [hash, setHash] = useState(() => typeof window === 'undefined' ? '' : window.location.hash)
@@ -33,11 +40,18 @@ export function NextESMApp({ plan, app, appId, instanceId, base, navigation, tra
     getSnapshot: () => current,
     getServerSnapshot: () => current,
     subscribe: () => () => {},
-    isInternalNavigation: () => typeof window !== 'undefined'
-      && window.history.state?.__esmappNavigation === true,
-  }), [current.pathname, current.search, current.hash])
-  return createElement(ESMApp, {
-    plan, app, appId, instanceId, base, navigation, transport,
+    isInternalNavigation() {
+      if (typeof window === 'undefined') return false
+      const state = window.history.state
+      const marker = state?.__esmappEntry
+      if (typeof marker?.href !== 'string') return state?.__esmappNavigation === true
+      const path = window.location.pathname
+      const href = (path === base && base !== '/' ? path + '/' : path) + window.location.search
+      return marker.base === (base ?? '/') && marker.href.split('#')[0] === href
+    },
+  }), [base, current.pathname, current.search, current.hash])
+  return createElement(WorkspaceOutlet, {
+    initial: plan, appId: appId ?? app, instanceId, base, navigation, transport, copyHistoryState,
     hostNavigation, routeResolver: resolver, renderPending,
     renderStatus, onStatus, onDiagnostic,
   })

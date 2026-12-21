@@ -6,14 +6,14 @@ Embed a trusted first-party application as a server-rendered workspace. The appl
 
 ![ESMApp architecture](docs/architecture.en.svg)
 
-[Quickstart](docs/ssr-extension-quickstart.md) · [Child author guide](docs/child-author-guide.md) · [Host integration guide](docs/host-integration-guide.md) · [Troubleshooting](docs/troubleshooting.md) · [Sandbox experiment](docs/sandbox-experiment.md) · [Published protocol](docs/ssr-extension-spec.md) · [ESMApp Integration Spec](docs/esmapp-integration-spec.md) · [Workspace Integration Spec](docs/workspace-integration-spec.md) · [Next optimization requirements](docs/next-optimization-requirements.zh-CN.md) · [Optimization spec](docs/next-optimization-spec.md) · [Illustrated architecture](docs/architecture.en.html) · [Changelog](CHANGELOG.md)
+[Quickstart](docs/ssr-extension-quickstart.md) · [React Router and Next.js migration](docs/react-router.md) · [Child author guide](docs/child-author-guide.md) · [Host integration guide](docs/host-integration-guide.md) · [Troubleshooting](docs/troubleshooting.md) · [Sandbox experiment](docs/sandbox-experiment.md) · [Published protocol](docs/ssr-extension-spec.md) · [ESMApp Integration Spec](docs/esmapp-integration-spec.md) · [Workspace Integration Spec](docs/workspace-integration-spec.md) · [Next optimization requirements](docs/next-optimization-requirements.zh-CN.md) · [Optimization spec](docs/next-optimization-spec.md) · [Illustrated architecture](docs/architecture.en.html) · [Changelog](CHANGELOG.md)
 
 ## Create an application from npm
 
 Use Node.js 22.12 or later. The generated starter uses React Router 7 Data Mode.
 
 ```sh
-npm exec --package=@norejs/esmapp-build@0.1.0-beta.8 -- esmapp init workspace
+npm exec --package=@norejs/esmapp-build@0.1.0-beta.9 -- esmapp init workspace
 cd workspace
 npm install
 npm run dev
@@ -24,7 +24,7 @@ Open the generated workspace at [http://127.0.0.1:4173/](http://127.0.0.1:4173/)
 ## Add ESMApp to a host
 
 ```sh
-npm install @norejs/esmapp@0.1.0-beta.8
+npm install @norejs/esmapp@0.1.0-beta.9
 ```
 
 The React host consumes the prepared plan with `ESMApp` and `ESMAppProvider`. Next.js hosts can use `prepareNextESMApp` from `@norejs/esmapp/next` and `NextESMApp` from `@norejs/esmapp/next-react`. Other hosts provide the same location snapshot through `createHostNavigationPort` from `@norejs/esmapp/host-navigation`. Custom hosts can use the lower-level `prepareFragment`, `FragmentMount`, or `mountFragment` APIs. The application receives scoped request, navigation and asset helpers through `activate(context)`.

@@ -1,10 +1,10 @@
 # ESMApp Next Optimization Specification
 
-Status: proposed
+Status: design record. See the [quickstart](ssr-extension-quickstart.md) and [router migration guide](react-router.md) for the published APIs.
 
 This specification defines the next public contract for ESMApp. It narrows the default integration path, makes lifecycle errors observable, and gives the CLI enough information to generate and validate a complete React application.
 
-The current `0.1.0-beta.8` APIs remain compatible during the transition. New behavior described here becomes the default for the next prerelease after implementation and verification.
+The v1 fragment format remains compatible. Proposed features in this document may have a different release schedule.
 
 ## 1. Design goals
 

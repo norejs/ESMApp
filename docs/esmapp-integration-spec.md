@@ -167,3 +167,12 @@ not install or activate this package.
 - A provider callback update does not restart an active workspace.
 - The host can retry a failed fragment or browser asset while keeping shell navigation usable.
 - The child releases subscriptions, requests, routers and overlays during disposal.
+
+## React Router adapter
+
+The [React Router adapter](react-router.md) implements the navigation port for
+JSX routes and Data Mode. Pages use standard React Router components. Browser
+Back and Forward replay the logical pathname, search and hash without pushing
+another entry. Numeric traversal requires `NavigationPort.go`. The optional
+`getEntry` supplies a history key, action and transient state. These additions
+leave the v1 fragment format unchanged.

@@ -1,5 +1,6 @@
 import type { ChildAddress, MountPlan, RenderOutcome } from '@norejs/esmapp-contract'
 import type { Registration } from './server.js'
+export function getNextESMAppAddress(request: Pick<Request, 'url'>): string
 export function createNextESMAppRequest(options: {
   headers: Headers | (() => Headers | Promise<Headers>)
   origin: string

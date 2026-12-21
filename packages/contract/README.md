@@ -10,3 +10,5 @@ and application runtime are provided by `@norejs/esmapp`.
 
 Run the repository's `npm run test:contract` and `npm run test:protocol`
 commands to verify the state model and the compiled transport behavior.
+
+[React Router integration and migration](https://github.com/norejs/ESMApp/blob/main/docs/react-router.md)

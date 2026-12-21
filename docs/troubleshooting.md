@@ -2,10 +2,18 @@
 
 ## The shell URL changed but the old workspace remains
 
-The host is rendering a request-scoped plan from an older location. Provide a
-stable `HostNavigationPort` or use the framework adapter. The runtime will show
-the pending state until the new plan matches the current location. Do not call
-the host router from child route components.
+1. Compare the address bar with the child’s `useLocation()`. A host URL of
+   `/catalog/order?order=one` should yield `/order?order=one` under `/catalog`.
+   If they differ, check the original server request, mount prefix and browser
+   adapter. Use `NextESMApp` for Next.js and one router per child root.
+2. If both locations agree but the detail remains after Back, check for an ID
+   copied into local state. Derive it from `useSearchParams()` on every render.
+   Cancel stale reads when the selected ID changes.
+3. If the workspace stays pending, compare the plan address with the current
+   route, including query encoding and repeated keys. Exclude Next's `_rsc`
+   with `getNextESMAppAddress`. Check the fragment response and diagnostics.
+
+See [the migration guide and browser acceptance cases](react-router.md).
 
 ## `ESMAPP_ACTIVATION_INVALID`
 

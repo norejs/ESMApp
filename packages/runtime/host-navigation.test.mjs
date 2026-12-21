@@ -37,3 +37,23 @@ test('host navigation preserves server snapshots and exposes internal navigation
   internal = true
   assert.equal(port.isInternalNavigation(), true)
 })
+
+test('each host subscriber observes a change even after another consumer read it', () => {
+  const listeners = new Set()
+  let location = new URL('https://host.test/embed/service/order?app=demo&order=one')
+  const port = createHostNavigationPort({
+    getSnapshot: () => location,
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
+  })
+  const calls = []
+  const stop = port.subscribe(() => calls.push('first'))
+  port.subscribe(() => calls.push('second'))
+  location = new URL('https://host.test/embed/service/order?app=demo')
+  port.getSnapshot()
+  for (const notify of listeners) notify()
+  for (const notify of listeners) notify()
+  stop()
+  location.hash = 'list'
+  for (const notify of listeners) notify()
+  assert.deepEqual(calls, ['first', 'second', 'second'])
+})

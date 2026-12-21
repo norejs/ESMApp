@@ -1,9 +1,6 @@
-import React from 'react'
-import { renderToString } from 'react-dom/server'
-import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router'
-import { mountHref, parseAddress } from '@norejs/esmapp-contract'
+import { renderESMAppRoutes } from '@norejs/esmapp/react-router/server'
+import { mountHref } from '@norejs/esmapp-contract'
 import { createRegistry, escapeJSON, prepareFragment } from '@norejs/esmapp/server'
-import { WorkspaceAppProvider } from '@norejs/esmapp/react'
 import { routes } from './routes.jsx'
 
 const products = new Map([
@@ -48,25 +45,8 @@ export async function api({ request, path, principal }) {
   }
 }
 
-export async function render({ target, href, identifierPrefix, assetBase, hostContext, signal }) {
-  const address = target.address.pathname + target.address.search
-  const router = createStaticHandler(routes({ read, host: { href }, assetBase }))
-  const context = await router.query(new Request('http://esmapp.internal' + address, { signal }))
-  if (context instanceof Response) {
-    if (context.status >= 300 && context.status < 400) {
-      return { kind: 'redirect', to: parseAddress(context.headers.get('Location')), replace: true }
-    }
-    return { kind: 'not-found' }
-  }
-  if (context.statusCode === 404) return { kind: 'not-found' }
-  if (context.statusCode !== 200) throw new Error('Catalog failed to render')
-  return {
-    kind: 'rendered',
-    html: renderToString(<WorkspaceAppProvider hostContext={hostContext}>
-      <StaticRouterProvider router={createStaticRouter(router.dataRoutes, context)} context={context} hydrate={false}/>
-    </WorkspaceAppProvider>, { identifierPrefix }),
-    snapshot: { loaderData: context.loaderData },
-  }
+export function render(context) {
+  return renderESMAppRoutes(context, routes({ read, assetBase: context.assetBase }))
 }
 
 export function createStandalone({ base, manifest }) {

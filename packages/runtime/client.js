@@ -2,7 +2,7 @@ import { mountHref, parseAddress, validPath } from '@norejs/esmapp-contract'
 
 const mounted = new WeakMap()
 
-export function createPathnameNavigation(base, browser = window) {
+export function createPathnameNavigation(base, browser = window, copyState = state => state) {
   const listeners = new Set()
   const read = () => {
     const { pathname, search, hash } = browser.location
@@ -13,38 +13,58 @@ export function createPathnameNavigation(base, browser = window) {
   let current = read()
   if (!current) throw new TypeError('Current URL is outside the mount path')
   let currentHref = mountHref(base, current)
-  const publish = () => {
+  function entryFor(href, action) {
+    const marker = browser.history.state?.__esmappEntry
+    return marker?.base === base && marker.href === href
+      ? { action, key: marker.key, state: marker.state }
+      : { action, key: 'default', state: null }
+  }
+  let entry = entryFor(currentHref, 'POP')
+  const publish = (action = 'POP') => {
     const next = read()
     if (!next) return
     const href = mountHref(base, next)
-    if (href === currentHref) return
+    const nextEntry = entryFor(href, action)
+    if (href === currentHref && entry.key === nextEntry.key) return
+    entry = nextEntry
     current = next
     currentHref = href
     for (const listener of listeners) listener()
   }
-  browser.addEventListener('popstate', publish)
-  browser.addEventListener('hashchange', publish)
+  const replay = () => publish()
+  browser.addEventListener('popstate', replay)
+  browser.addEventListener('hashchange', replay)
   return {
     getSnapshot: () => current,
     href: address => mountHref(base, address),
-    commit(address, { replace }) {
+    getEntry: () => entry,
+    sync: replay,
+    go(delta) { browser.history.go(delta) },
+    commit(address, { replace, state = null }) {
       const href = mountHref(base, address)
-      if (href === currentHref) return
+      if (href === currentHref && state === null && entry.state === null) return
       const history = browser.history
-      const state = history.state && typeof history.state === 'object'
-        ? { ...history.state, __esmappNavigation: true }
-        : { __esmappNavigation: true }
-      if (replace) history.replaceState(state, '', href)
-      else history.pushState(state, '', href)
-      publish()
+      // Preserve the host router's metadata. Mark both ends of a child push
+      // so Back still identifies the original list after a detail reload.
+      const marked = (url, item) => ({
+        ...copyState(history.state), __esmappNavigation: true,
+        __esmappEntry: { base, href: url, key: item.key, state: item.state },
+      })
+      if (!replace && history.state?.__esmappEntry?.href !== currentHref) {
+        history.replaceState(marked(currentHref, entry), '')
+      }
+      const next = marked(href, { key: Math.random().toString(36).slice(2), state })
+      if (replace) history.replaceState(next, '', href)
+      else history.pushState(next, '', href)
+      publish(replace ? 'REPLACE' : 'PUSH')
     },
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
     dispose() {
-      browser.removeEventListener('popstate', publish)
-      browser.removeEventListener('hashchange', publish)
+      browser.removeEventListener('popstate', replay)
+      browser.removeEventListener('hashchange', replay)
       listeners.clear()
     },
   }
@@ -244,8 +264,12 @@ export function mountFragment({
         hostContext: contextStore?.getSnapshot?.() ?? null,
         getHostContext: () => contextStore?.getSnapshot?.() ?? null,
         subscribeHostContext: contextStore?.subscribe ?? (() => () => {}), identifierPrefix, signal,
-        location: { getSnapshot: () => navigation.getSnapshot(), subscribe: callback => navigation.subscribe(callback) },
-        navigate(address, options = {}) { current(); navigation.commit(address, { replace: options.replace ?? false }) },
+        location: {
+          getSnapshot: () => navigation.getSnapshot(), subscribe: callback => navigation.subscribe(callback),
+          getEntry: navigation.getEntry && (() => navigation.getEntry()),
+        },
+        go: navigation.go && (delta => { current(); navigation.go(delta) }),
+        navigate(address, options = {}) { current(); navigation.commit(address, { ...options, replace: options.replace ?? false }) },
         href: address => navigation.href(address),
         asset: path => resourceURL(browser.assetBase, path, false),
         request,

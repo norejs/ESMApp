@@ -1,12 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.9
+
+- Add React Router 7 adapters for JSX routes and Data Mode with SSR loader data.
+- Replay query-only changes, Back, Forward and numeric navigation in the active workspace. Preserve the host prefix and existing history metadata.
+- Synchronize the Next.js menu and router hooks with child navigation. Preserve raw query fields and remove the transport parameter `_rsc`.
+- Generate standard React Router links in both templates. Support standalone starter preview and fix rendering in replace mode.
+- Keep the v1 wire format. See the [migration guide](docs/react-router.md) for existing child applications.
+
+## Sandbox · separate opt-in package
 
 - Add the experimental `@norejs/esmapp-sandbox` package with selective
   first-party global rewriting and runtime capability resolvers. It is not a
   security sandbox and is not part of the default ESMApp path.
 - Keep Sandbox disabled in generated applications. It must be explicitly added
   to `clientPlugins` after compatibility validation.
+
+## 0.1.0-beta.8
+
 - Add `createESMAppActivation` for custom React entries, centralizing `hydrate`/
   `replace` root setup and idempotent disposal.
 - Validate an optional browser-entry `renderMode` declaration against the
@@ -14,8 +25,6 @@
 - Extend build checks to catch common root-relative `fetch`, `URL`, WebSocket
   and EventSource resource expressions, plus unbundled relative media URLs.
 - Add role-based child author, host integration and troubleshooting guides.
-
-## 0.1.0-beta.8
 
 - Validate that `activate()` synchronously returns a `ready` promise and an idempotent `dispose` function.
 - Add a general starter template for `esmapp init` and keep the catalog fixture behind `--template catalog`.

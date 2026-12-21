@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, webkit } from 'playwright'
 import { listen } from '@norejs/esmapp/node'
+import { checkOrders, orderHandler } from './order-navigation.mjs'
 import { exec, packedCatalog, repo } from './fixture.mjs'
 
 const fixture = await packedCatalog()
@@ -44,7 +45,11 @@ try {
     await new Promise(resolve => setTimeout(resolve, 100))
   }
 
+  const catalog = handler
+  const data = await orderHandler(fixture, 'hydrate', appBase)
+  const declarative = await orderHandler(fixture, 'replace', appBase)
   for (const engine of [chromium, webkit]) {
+    handler = catalog
     const browser = await engine.launch()
     try {
       const direct = origin + '/catalog/products/1?tag=a&sort=price&tag=b#inventory'
@@ -111,6 +116,11 @@ try {
       await page.getByLabel('Stock quantity').fill('127')
       await page.getByRole('button', { name: 'Save stock' }).click()
       await page.getByRole('status').getByText('Stock saved.').waitFor()
+      // The menu may return the same plan as the original SSR list.
+      await page.getByRole('link', { name: 'Catalog', exact: true }).click()
+      await page.getByRole('heading', { name: 'Product catalog' }).waitFor({ timeout: 6000 })
+      await page.getByRole('link', { name: 'Field notebook' }).click()
+      await page.getByRole('heading', { name: 'Field notebook' }).waitFor()
       await page.reload()
       await page.locator('[data-esmapp-ready=true]').waitFor()
       assert.equal(await page.getByLabel('Stock quantity').inputValue(), '127')
@@ -123,6 +133,11 @@ try {
       await page.locator('[data-esmapp-ready=true]').waitFor()
       assert.deepEqual(errors, [])
       console.log(`${engine.name()} · Next.js production host passed SSR, retained hydration, single loader, history and save`)
+      await context.close()
+      handler = declarative
+      await checkOrders(browser, origin, calls, 'replace')
+      handler = data
+      await checkOrders(browser, origin, calls, 'hydrate')
     } finally {
       await browser.close()
     }

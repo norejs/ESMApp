@@ -85,8 +85,9 @@ export interface ActivationContext {
   subscribeHostContext(listener: () => void): () => void
   identifierPrefix: string
   signal: AbortSignal
-  location: Pick<NavigationPort, 'getSnapshot' | 'subscribe'>
-  navigate(to: ChildAddress, options?: { replace?: boolean }): void
+  location: Pick<NavigationPort, 'getSnapshot' | 'subscribe' | 'getEntry'>
+  go?(delta: number): void
+  navigate(to: ChildAddress, options?: { replace?: boolean; state?: unknown }): void
   href(to: ChildAddress): string
   asset(path: string): string
   request(path: string, options?: RequestInit): Promise<Response>
@@ -113,7 +114,9 @@ export interface AppHandler {
 export interface NavigationPort {
   getSnapshot(): ChildAddress
   subscribe(listener: () => void): () => void
-  commit(target: ChildAddress, options: { replace: boolean }): void
+  getEntry?(): { action: 'POP' | 'PUSH' | 'REPLACE'; key: string; state: unknown }
+  go?(delta: number): void
+  commit(target: ChildAddress, options: { replace: boolean; state?: unknown }): void
   href(target: ChildAddress): string
 }
 

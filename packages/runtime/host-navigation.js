@@ -49,10 +49,12 @@ export function createHostNavigationPort({ getSnapshot, getServerSnapshot, subsc
     getServerSnapshot: readServer,
     subscribe(listener) {
       if (typeof listener !== 'function') throw new TypeError('Expected a host navigation listener')
+      let last = read()
       return subscribe(() => {
-        const before = snapshotKey
-        read()
-        if (before !== snapshotKey) listener()
+        const next = read()
+        if (last === next) return
+        last = next
+        listener()
       })
     },
     isInternalNavigation: typeof isInternalNavigation === 'function' ? isInternalNavigation : () => false,

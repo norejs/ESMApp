@@ -7,7 +7,7 @@ export function useAppHostContext<T extends JSONValue = JSONValue>(): T | null
 export const useESMAppHostData: typeof useAppHostContext
 export function useAppOverlay(): HTMLElement | null
 export const useESMAppOverlay: typeof useAppOverlay
-export function useAppNavigation(): { navigate(to: import('@norejs/esmapp-contract').ChildAddress, options?: { replace?: boolean }): void; href(to: import('@norejs/esmapp-contract').ChildAddress): string; location: Pick<import('@norejs/esmapp-contract').NavigationPort, 'getSnapshot' | 'subscribe'> } | null
+export function useAppNavigation(): { navigate(to: import('@norejs/esmapp-contract').ChildAddress, options?: { replace?: boolean; state?: unknown }): void; href(to: import('@norejs/esmapp-contract').ChildAddress): string; location: Pick<import('@norejs/esmapp-contract').NavigationPort, 'getSnapshot' | 'subscribe' | 'getEntry'> } | null
 export const useESMAppNavigation: typeof useAppNavigation
 export function WorkspacePortal(props: { children?: ReactNode }): ReactElement
 export function createESMAppActivation(context: import('@norejs/esmapp-contract').ActivationContext, options: {
