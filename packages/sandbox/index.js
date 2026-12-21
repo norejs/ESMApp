@@ -114,49 +114,94 @@ export function createSandboxRuntime({
   rawWindow = rawGlobalThis?.window ?? rawGlobalThis,
   rawDocument = rawWindow?.document,
   policy = {},
+  appId = 'unknown',
   instanceId = 'default',
+  root,
+  overlayRoot,
 } = {}) {
   const cache = new Map()
+  const fetchCache = new WeakMap()
+  const historyCache = new WeakMap()
   const bindWindowMethod = createMethodBinder()
   const bindDocumentMethod = createMethodBinder()
-  const windowProxy = policy.window === 'proxy'
+  const context = Object.freeze({ appId, instanceId, root, overlayRoot, rawGlobalThis, rawWindow, rawDocument })
+  const windowPolicy = policy.window && typeof policy.window === 'object' ? policy.window : null
+  const documentPolicy = policy.document && typeof policy.document === 'object' ? policy.document : null
+  const windowProxy = (policy.window === 'proxy' || windowPolicy)
     ? new Proxy(rawWindow, {
       get(target, key) {
         if (key === 'fetch') return getFetch(target)
         if (key === 'localStorage') return getStorage(target)
         if (key === 'sessionStorage') return getSessionStorage(target)
         if (key === 'history') return getHistory(target)
-        return bindWindowMethod(Reflect.get(target, key, target), target)
+        const next = () => bindWindowMethod(Reflect.get(target, key, target), target)
+        return windowPolicy?.get ? windowPolicy.get({ key, value: next(), next, context }) : next()
       },
-      set(target, key, value) { return Reflect.set(target, key, value, target) },
+      set(target, key, value) {
+        const next = () => Reflect.set(target, key, value, target)
+        return windowPolicy?.set ? windowPolicy.set({ key, value, previous: Reflect.get(target, key, target), next, context }) : next()
+      },
     })
     : rawWindow
-  const documentProxy = policy.document === 'proxy' && rawDocument
+  const documentProxy = (policy.document === 'proxy' || documentPolicy) && rawDocument
     ? new Proxy(rawDocument, {
-      get(target, key) { return bindDocumentMethod(Reflect.get(target, key, target), target) },
-      set(target, key, value) { return Reflect.set(target, key, value, target) },
+      get(target, key) {
+        const next = () => bindDocumentMethod(Reflect.get(target, key, target), target)
+        return documentPolicy?.get ? documentPolicy.get({ key, value: next(), next, context }) : next()
+      },
+      set(target, key, value) {
+        const next = () => Reflect.set(target, key, value, target)
+        return documentPolicy?.set ? documentPolicy.set({ key, value, previous: Reflect.get(target, key, target), next, context }) : next()
+      },
     })
     : rawDocument
   function getWindow(raw = rawWindow) { return raw === rawWindow ? windowProxy : raw }
   function getDocument(raw = rawDocument) { return raw === rawDocument ? documentProxy : raw }
   function getGlobalThis(raw = rawGlobalThis) { return policy.globalThis === 'proxy' ? { ...raw, window: windowProxy, document: documentProxy } : raw }
   function getFetch(raw = rawWindow) {
-    if (policy.fetch) return policy.fetch
-    const value = raw?.fetch
-    return typeof value === 'function' ? bindIfFunction(value, raw) : value
+    const rawFetch = raw?.fetch
+    const fallback = (input, init) => typeof rawFetch === 'function' ? rawFetch.call(raw, input, init) : rawFetch
+    if (typeof policy.fetch === 'function') return policy.fetch
+    if (policy.fetch?.handle) {
+      const cached = fetchCache.get(raw)
+      if (cached) return cached
+      const wrapped = (input, init) => policy.fetch.handle({ input, init, context, next: (nextInput = input, nextInit = init) => fallback(nextInput, nextInit) })
+      fetchCache.set(raw, wrapped)
+      return wrapped
+    }
+    return typeof rawFetch === 'function' ? bindIfFunction(rawFetch, raw) : rawFetch
   }
   function getStorage(raw = rawWindow) {
-    if (!cache.has('localStorage')) cache.set('localStorage', policy.storagePrefix ? createStorage(raw?.localStorage, `${policy.storagePrefix}:${instanceId}:`) : raw?.localStorage)
+    if (!cache.has('localStorage')) {
+      const namespace = policy.storage?.namespace?.({ kind: 'local', context }) ?? policy.storagePrefix
+      cache.set('localStorage', namespace ? createStorage(raw?.localStorage, `${namespace}:${instanceId}:`) : raw?.localStorage)
+    }
     return cache.get('localStorage')
   }
   function getSessionStorage(raw = rawWindow) {
-    if (!cache.has('sessionStorage')) cache.set('sessionStorage', policy.sessionStoragePrefix ? createStorage(raw?.sessionStorage, `${policy.sessionStoragePrefix}:${instanceId}:`) : raw?.sessionStorage)
+    if (!cache.has('sessionStorage')) {
+      const namespace = policy.storage?.namespace?.({ kind: 'session', context }) ?? policy.sessionStoragePrefix
+      cache.set('sessionStorage', namespace ? createStorage(raw?.sessionStorage, `${namespace}:${instanceId}:`) : raw?.sessionStorage)
+    }
     return cache.get('sessionStorage')
   }
-  function getHistory(raw = rawWindow) { return policy.history ?? raw?.history }
+  function getHistory(raw = rawWindow) {
+    if (!policy.history || !raw?.history) return policy.history ?? raw?.history
+    if (!policy.history.push && !policy.history.replace) return policy.history
+    if (historyCache.has(raw)) return historyCache.get(raw)
+    const wrapped = new Proxy(raw.history, {
+      get(target, property) {
+        if (property === 'pushState' && policy.history.push) return (state, title, url) => policy.history.push({ state, title, url, context, next: () => target.pushState.call(target, state, title, url) })
+        if (property === 'replaceState' && policy.history.replace) return (state, title, url) => policy.history.replace({ state, title, url, context, next: () => target.replaceState.call(target, state, title, url) })
+        return bindWindowMethod(Reflect.get(target, property, target), target)
+      },
+    })
+    historyCache.set(raw, wrapped)
+    return wrapped
+  }
   function getSetTimeout(raw = rawWindow) { return policy.setTimeout ?? raw?.setTimeout?.bind(raw) }
   function getClearTimeout(raw = rawWindow) { return policy.clearTimeout ?? raw?.clearTimeout?.bind(raw) }
-  const runtime = { instanceId, rawGlobalThis, rawWindow, rawDocument, getWindow, getDocument, getGlobalThis, getFetch, getStorage, getSessionStorage, getHistory, getSetTimeout, getClearTimeout }
+  const runtime = { appId, instanceId, root, overlayRoot, rawGlobalThis, rawWindow, rawDocument, getWindow, getDocument, getGlobalThis, getFetch, getStorage, getSessionStorage, getHistory, getSetTimeout, getClearTimeout }
   return Object.freeze(runtime)
 }
 

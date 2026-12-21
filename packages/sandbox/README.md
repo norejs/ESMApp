@@ -28,6 +28,38 @@ const runtime = createSandboxRuntime({ instanceId: 'catalog', policy: { window: 
 const remove = installSandboxRuntime(runtime)
 ```
 
+Hosts can customize behavior with composable hooks. Each hook receives the
+application and instance context and can call `next()` to retain the default
+browser behavior.
+
+```js
+const runtime = createSandboxRuntime({
+  appId: 'catalog',
+  instanceId: 'catalog-main',
+  policy: {
+    fetch: {
+      handle({ input, init, next, context }) {
+        return next(new URL(input, context.rawWindow.location.href), init)
+      },
+    },
+    history: {
+      push({ url, next }) {
+        hostNavigate(url)
+        return next()
+      },
+    },
+    storage: {
+      namespace({ appId }) {
+        return `host:${appId}`
+      },
+    },
+  },
+})
+```
+
+The build plugin contains no business mappings. It only rewrites selected
+references. The host policy supplies application-specific behavior at runtime.
+
 This is capability virtualization. It is not a security sandbox. Untransformed
 third-party modules, dynamic `eval` or `Function` calls, DOM brand checks and
 module-level singleton state still require explicit validation. Use Minister

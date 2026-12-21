@@ -35,6 +35,37 @@ const runtime = createSandboxRuntime({
 const remove = installSandboxRuntime(runtime)
 ```
 
+The host can provide composable hooks rather than hard-coded framework
+behavior.
+
+```ts
+const runtime = createSandboxRuntime({
+  appId: 'catalog',
+  instanceId: 'catalog-main',
+  policy: {
+    fetch: {
+      handle({ input, init, next, context }) {
+        return next(rewriteURL(input, context), init)
+      },
+    },
+    history: {
+      push({ url }) {
+        hostNavigate(url)
+      },
+    },
+    storage: {
+      namespace({ appId }) {
+        return `host:${appId}`
+      },
+    },
+  },
+})
+```
+
+Hooks can observe, transform or take over an operation. Calling `next()` keeps
+the default behavior available. The child application does not need to know
+which host policy is active.
+
 The default runtime forwards to the original browser objects. A policy can
 provide a proxy, scoped storage, request handling or history handling.
 

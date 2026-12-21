@@ -54,6 +54,30 @@ test('document proxy preserves native setter receivers', () => {
   assert.equal(title, 'updated')
 })
 
+test('host policy hooks can observe and customize window, fetch, storage and history', async () => {
+  const events = []
+  const rawWindow = {
+    document: {},
+    localStorage: { getItem() { return null }, setItem() {}, removeItem() {}, key() { return null }, length: 0 },
+    fetch: async () => Response.json({ source: 'raw' }),
+    history: { pushState() {} },
+  }
+  const runtime = createSandboxRuntime({
+    appId: 'catalog', instanceId: 'main', rawGlobalThis: { window: rawWindow }, rawWindow, rawDocument: rawWindow.document,
+    policy: {
+      window: { get({ key, next }) { events.push(['window.get', String(key)]); return next() } },
+      fetch: { handle({ input, next }) { events.push(['fetch', input]); return next('/rewritten') } },
+      storage: { namespace({ kind, context }) { events.push(['namespace', kind, context.appId]); return 'host' } },
+      history: { push({ url }) { events.push(['history.push', url]) } },
+    },
+  })
+  assert.equal(await (await runtime.getFetch()('/products')).json().then(value => value.source), 'raw')
+  runtime.getStorage().setItem('theme', 'dark')
+  runtime.getHistory().pushState({}, '', '/products')
+  runtime.getWindow().name
+  assert.deepEqual(events, [['fetch', '/products'], ['namespace', 'local', 'catalog'], ['history.push', '/products'], ['window.get', 'name']])
+})
+
 test('sandbox runtime installation is reversible', () => {
   const target = {}
   const runtime = createSandboxRuntime({ rawGlobalThis: target, rawWindow: {} })
