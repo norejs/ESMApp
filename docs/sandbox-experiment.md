@@ -45,6 +45,11 @@ window/document resolution, scoped storage, fetch and history adapters. It
 skips `node_modules` by default. Third-party packages require explicit include
 configuration and separate compatibility tests.
 
+A browser fixture has also been exercised with React 19, React DOM and Radix
+Dialog/Select in Chromium and WebKit. React state updates, native document
+setters, Dialog Portal mounting and Select interaction completed without page
+errors after native method and setter receivers were preserved by the proxy.
+
 The package is capability virtualization. It does not provide a security Realm
 or a complete JavaScript sandbox. Dynamic `eval` and `Function` calls,
 untransformed modules, DOM brand checks and module-level singleton state remain

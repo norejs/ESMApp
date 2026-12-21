@@ -42,6 +42,18 @@ test('sandbox runtime defaults to raw objects and can opt into a window proxy', 
   assert.equal(storage.get('esmapp:catalog:theme'), 'dark')
 })
 
+test('document proxy preserves native setter receivers', () => {
+  let title = 'raw'
+  const rawDocument = { get title() { return title }, set title(value) { title = value } }
+  const runtime = createSandboxRuntime({
+    rawGlobalThis: { window: { document: rawDocument } },
+    rawWindow: { document: rawDocument }, rawDocument,
+    policy: { document: 'proxy' },
+  })
+  runtime.getDocument().title = 'updated'
+  assert.equal(title, 'updated')
+})
+
 test('sandbox runtime installation is reversible', () => {
   const target = {}
   const runtime = createSandboxRuntime({ rawGlobalThis: target, rawWindow: {} })

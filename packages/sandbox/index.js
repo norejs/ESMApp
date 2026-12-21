@@ -83,6 +83,15 @@ function bindIfFunction(value, receiver) {
   return value.bind(receiver)
 }
 
+function createMethodBinder() {
+  const methods = new Map()
+  return (value, receiver) => {
+    if (typeof value !== 'function') return value
+    if (!methods.has(value)) methods.set(value, value.bind(receiver))
+    return methods.get(value)
+  }
+}
+
 function createStorage(rawStorage, prefix) {
   if (!prefix) return rawStorage
   return {
@@ -108,6 +117,8 @@ export function createSandboxRuntime({
   instanceId = 'default',
 } = {}) {
   const cache = new Map()
+  const bindWindowMethod = createMethodBinder()
+  const bindDocumentMethod = createMethodBinder()
   const windowProxy = policy.window === 'proxy'
     ? new Proxy(rawWindow, {
       get(target, key) {
@@ -115,14 +126,15 @@ export function createSandboxRuntime({
         if (key === 'localStorage') return getStorage(target)
         if (key === 'sessionStorage') return getSessionStorage(target)
         if (key === 'history') return getHistory(target)
-        return Reflect.get(target, key, target)
+        return bindWindowMethod(Reflect.get(target, key, target), target)
       },
       set(target, key, value) { return Reflect.set(target, key, value, target) },
     })
     : rawWindow
   const documentProxy = policy.document === 'proxy' && rawDocument
     ? new Proxy(rawDocument, {
-      get(target, key) { return Reflect.get(target, key, target) },
+      get(target, key) { return bindDocumentMethod(Reflect.get(target, key, target), target) },
+      set(target, key, value) { return Reflect.set(target, key, value, target) },
     })
     : rawDocument
   function getWindow(raw = rawWindow) { return raw === rawWindow ? windowProxy : raw }
